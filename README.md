@@ -7,8 +7,9 @@ The Cover-Page-Generator is an open-source project designed to streamline the cr
 -----------------
 - `Select Logos`: You can select different types of logos for your cover page. `Note`: If you don't select any logo, the first logo will be used by default.
 - `Cover page name`: You can customize the cover page PDF name using this section. `Note`: If you don't fill in this section, the student's name will be used automatically.
-- `Teacher's Department (Optional)`: If you don't select the teacher's department, it will automatically use the abbreviation of the `Department of` input or the student's department.
-- `Lab Report Details (Optional)`: `Experiment No.` and `Date of Performance`. They appear on the cover when filled; the `Lab Report` template always lists them.
+- `Department of` and `Teacher's Department`: Click the arrow to pick a department from the list, or type your own. You can also edit a picked name, for example to add a department that is not in the list.
+- `Teacher's Department (Optional)`: A department picked from the list prints as its short form (for example `CSE`). A typed department prints exactly as you wrote it. If you leave it empty, the student's department is used.
+- `Lab Report Details (Optional)`: `Experiment No.` and `Date of Performance`. They appear on the cover when filled; the `Lab Report` template always lists them. Use the `Clear` button next to the date to remove it.
 - `Group Members (Optional)`: For group work, click `Add Member` to add up to 5 more students. Typing a known Student ID fills in the name.
 
 ##### Other Input Sections 
@@ -26,8 +27,12 @@ Choose a design above the preview. Each thumbnail is a live preview of your own 
 | `Modern` | A colour banner with information cards. |
 | `Minimal` | A clean, left-aligned layout that puts the title first. |
 | `Lab Report` | An experiment details table and a `Marks Obtained / Remarks / Teacher's Signature` box. |
+| `Sidebar` | A colour side column with the logo, university and submission date. |
+| `Academic` | A centred thesis or project report style with "Submitted in partial fulfilment" wording. |
+| `Bold` | A large course code with a colour panel at the bottom for the submission details. |
+| `Elegant` | A centred serif layout with a thin frame and ornament dividers. |
 
-Every template except `Classic` can use an `Accent` colour (Navy, Maroon, Forest, Teal, Purple or Charcoal). Your template and colour are remembered for next time and are included in share links and saved cover pages.
+Every template except `Classic` can use an `Accent` colour: pick one of the 17 colours, or use the colour wheel at the end to choose any colour. A very light colour is darkened automatically so white text on it stays readable. Your template and colour are remembered for next time and are included in share links and saved cover pages.
 
 ## Preview the Cover Page 
 -------------------------
@@ -39,7 +44,7 @@ Every update in the input section updates the preview section. Before downloadin
 - With the `Download PDF` button, you can download the PDF. `Note`: All required fields must be filled.
 - With the `Download DOCX` button, you can download an editable Word file of the selected template. Open it in Microsoft Word, Google Docs or LibreOffice to make changes.
 - With the `Print` button, you can print the cover page or choose `Save as PDF` in the print dialog. This gives a PDF with sharp, selectable text.
-- With the `Share` button, you can share the current cover page data using a link.
+- With the `Share` button, you can share the current cover page data using a short link (made free with is.gd, or TinyURL when set up; see [analytics/README.md](analytics/README.md)). If a short link can't be made, the full link is shown instead and works the same. Anyone with the link can open the cover page details, so share it only with people you trust.
 
     - Using the `Copy Link` button, you can copy the link to your current cover page data. You can share this link with others, and it will provide the exact same cover page.
 

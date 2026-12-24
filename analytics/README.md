@@ -63,6 +63,24 @@ your Analytics account.
    ```
 3. Commit and push. Once GitHub Pages updates, the badge appears in the footer.
 
+## 7. (Optional) TinyURL short links for the Share button
+Without this step, the Share button makes short links with is.gd, which works with no setup.
+To get TinyURL links instead, use the same script. It already contains the code.
+
+TinyURL refuses requests sent straight from other websites, so the site asks your script and
+the script asks TinyURL. Only links to `SITE_URL` (your site) are shortened.
+
+1. In the editor, choose **testShorten** in the function menu and click **Run**. Approve the new
+   access request ("Connect to an external service"). The log should show a `tinyurl.com` link.
+2. Deploy a new version (see "Changing the script later" below). The URL stays the same.
+3. In `script.js`, paste the same Web app URL into:
+   ```js
+   const SHORT_LINK_URL = 'https://script.google.com/macros/s/AKfy.../exec';
+   ```
+4. Commit and push. If TinyURL ever fails, the site falls back to is.gd, then to the full link.
+
+This works even if the visitor counter isn't working yet; the two parts are independent.
+
 ## Good to know
 - **Accuracy:** "Online now" means people active in the last 30 minutes. Visitors who block
   Analytics aren't counted, so the real numbers are a little higher.

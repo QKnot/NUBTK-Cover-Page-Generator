@@ -115,11 +115,12 @@
 
         const run = (text, options = {}) => new D.TextRun({ text: String(text ?? ''), ...options });
 
-        const para = (children, options = {}) => new D.Paragraph({
-            ...options,
-            children: [].concat(children),
-            spacing: { before: 0, after: 0, ...(options.spacing || {}) }
-        });
+        const para = (children, options = {}) => {
+            const spacing = { before: 0, after: 0, ...(options.spacing || {}) };
+            // A bare `line` would be an exact height; make it proportional (240 = single).
+            if (spacing.line && !spacing.lineRule) spacing.lineRule = D.LineRuleType.AUTO;
+            return new D.Paragraph({ ...options, children: [].concat(children), spacing });
+        };
 
         const spacer = gapPx => new D.Paragraph({
             spacing: { before: 0, after: 0, line: Math.max(20, px(gapPx)), lineRule: D.LineRuleType.EXACT },
@@ -171,9 +172,9 @@
             };
         }
 
-        // Logos fitted into their template box (scaled), centred inside the box like the preview.
-        function logos(f, images, { scale = 1, align = D.AlignmentType.CENTER } = {}) {
-            if (!images.length) return;
+        // Image runs for the logos, each fitted into its (scaled) template box.
+        // `pad` is the empty space above and below the images inside that box.
+        function logoRuns(images, scale = 1) {
             const runs = [];
             let boxH = 0;
             let imgH = 0;
@@ -193,7 +194,13 @@
                 boxH = Math.max(boxH, bh);
                 imgH = Math.max(imgH, height);
             });
-            const pad = Math.max(0, (boxH - imgH) / 2);
+            return { runs, pad: Math.max(0, (boxH - imgH) / 2), height: imgH };
+        }
+
+        // Logos as a paragraph in a flow, centred inside their box like the preview.
+        function logos(f, images, { scale = 1, align = D.AlignmentType.CENTER } = {}) {
+            if (!images.length) return;
+            const { runs, pad } = logoRuns(images, scale);
             f.gap(pad);
             f.p(runs, { alignment: align });
             f.gap(pad);
@@ -207,7 +214,7 @@
             ));
         }
 
-        return { D, NONE, NO_BORDERS, accent, line, run, para, spacer, cell, table, row, shade, margins, flow, logos, cellLines };
+        return { D, NONE, NO_BORDERS, accent, line, run, para, spacer, cell, table, row, shade, margins, flow, logos, logoRuns, cellLines };
     }
 
     // Lines for the "Submitted To" / "Submitted By" cells.
@@ -532,11 +539,10 @@
         const logoH = images.length ? Math.max(...images.map(i => i.box.h)) * 0.5 : 0;
         const headH = logoH + 14 + (d.showUniversity ? 20 : 0) + 25;
         const mainH = 12 + 20 + 12 + estimateLines(headline, 34, widthPx - 30) * 44 + 14 + (course ? 26 : 0) + (lab ? 26 : 0) + 12;
-        const studentRows = d.isGroup ? d.students.length : 2;
-        const detailsH = 23 + 22 + 30 + Math.max(3, studentRows + 1) * 25;
-        const dateH = 22 + 24;
-        const available = (297 - 24 - 20) * 3.7795;
-        const flexGap = Math.max(24, (available - headH - mainH - detailsH - dateH) / 2);
+        const studentRows = studentLineCount(d, 14.5, widthPx / 2 - 15);
+        const detailsH = 23 + 22 + 30 + Math.max(3, studentRows) * 28;
+        const available = (297 - 24 - 32) * 3.7795; // the date sits in the footer
+        const flexGap = Math.max(16, 0.85 * (available - headH - mainH - detailsH) / 2);
 
         // Headline block with an accent bar on its left (one continuous paragraph border).
         const bar = { left: { ...k.line(4, k.accent), space: 19 } };
@@ -570,16 +576,18 @@
         ])], [colW, width - 2 * colW, colW], {
             borders: { ...k.NO_BORDERS, top: k.line(1, 'D9D9D9') }
         }));
-        f.gap(22);
-        f.p([
+
+        // Date pinned to the bottom of the page.
+        const footer = [k.para([
             k.run('Date of Submission', { font: sans, bold: true, allCaps: true, size: fs(10.5), color: k.accent, characterSpacing: px(2) }),
             k.run(`   ${d.submissionDate}`, { size: fs(14.5), color: '444444' })
-        ]);
+        ])];
 
         return {
             font: 'Georgia', color: '222222', size: fs(16),
-            margin: { top: mm(24), right: side, bottom: mm(20), left: side },
-            children: f.items
+            margin: { top: mm(24), right: side, bottom: mm(32), left: side, footer: mm(20) },
+            children: f.end(),
+            footer
         };
     };
 
@@ -647,6 +655,317 @@
             margin: { top: mm(16), right: side, bottom: mm(50), left: side, footer: mm(15) },
             children: f.end(),
             footer
+        };
+    };
+
+    // ---- Shared by the newer templates -----------------------------------------
+
+    function labLine(d) {
+        return [d.experimentNo ? `Experiment No. ${d.experimentNo}` : '', d.performanceDate ? `Performed on ${d.performanceDate}` : '']
+            .filter(Boolean).join(' · ');
+    }
+
+    // Name + ID (or the group list), then section, as stacked paragraphs.
+    function personBlocks(d, k, o) {
+        const p = (text, opts) => k.para(k.run(text, opts.run), { alignment: o.align, spacing: opts.spacing || {} });
+        const name = text => p(text, { run: { bold: true, size: fs(o.nameSize), color: o.nameColor }, spacing: { after: px(2) } });
+        const line = text => p(text, { run: { size: fs(o.lineSize), color: o.lineColor }, spacing: { line: o.lineSpacing || 300 } });
+        const teacher = [name(d.teacher.name), line(d.teacher.designation), line(`Department of ${d.teacher.department}`)];
+        const students = d.isGroup
+            ? d.students.map(s => line(s.id ? `${s.name} (${s.id})` : s.name))
+            : [name(d.students[0]?.name || ''), line(`Student ID: ${d.students[0]?.id || ''}`)];
+        students.push(line(`Section: ${d.section}`));
+        return { teacher, students };
+    }
+
+    // How many lines the student block takes in a column (for spacing estimates).
+    function studentLineCount(d, fontPx = 15, columnPx = 300) {
+        if (!d.isGroup) return 3;
+        return d.students.reduce((n, s) => n + estimateLines(s.id ? `${s.name} (${s.id})` : s.name, fontPx, columnPx), 0) + 1;
+    }
+
+    builders.sidebar = (d, images, k) => {
+        const { D } = k;
+        const L = D.AlignmentType.LEFT;
+        const C = D.AlignmentType.CENTER;
+        const edge = mm(12);
+        const width = A4.width - 2 * edge;
+        const sideW = mm(60);
+        const mainW = width - sideW;
+        const soft = 'DDE3EA';
+        const label = (text, color) => k.para(k.run(text, { bold: true, allCaps: true, size: fs(11), color, characterSpacing: px(2.4) }));
+
+        // Logo on a white box at the top of the side column.
+        const innerPx = sideW / 15 - 36 - 20;
+        const maxW = Math.max(1, ...images.map(i => i.box.w));
+        const maxH = Math.max(1, ...images.map(i => i.box.h));
+        const sideTop = [];
+        if (images.length) {
+            const { runs } = k.logoRuns(images, Math.min(0.6, innerPx / maxW, 150 / maxH));
+            sideTop.push(k.table([k.row([k.cell([k.para(runs, { alignment: C })], {
+                width: sideW - px(36), shading: k.shade('FFFFFF'), margins: k.margins(10, 10)
+            })])], [sideW - px(36)]));
+        }
+        if (d.showUniversity) {
+            sideTop.push(k.para(k.run(d.university, { bold: true, allCaps: true, size: fs(15), color: 'FFFFFF', characterSpacing: px(1) }), {
+                spacing: { before: px(22), line: 324 }
+            }));
+        }
+        sideTop.push(k.para(k.run(departmentLine(d), { size: fs(13.5), color: soft }), { spacing: { before: px(12), line: 348 } }));
+
+        const headline = d.title || d.courseTitle;
+        const course = text => k.para(k.run(text, { size: fs(15), color: '555555' }), { spacing: { line: 384 } });
+        const mainTop = [
+            k.para(k.run(d.coverType, { bold: true, allCaps: true, size: fs(13), color: k.accent, characterSpacing: px(3) })),
+            k.para(k.run(headline, { bold: true, size: fs(32), color: '111111' }), { spacing: { before: px(12), after: px(16), line: 288 } }),
+            course(`Course Code: ${d.courseCode}`)
+        ];
+        if (d.title) mainTop.push(course(`Course Title: ${d.courseTitle}`));
+        if (labLine(d)) mainTop.push(course(labLine(d)));
+
+        const people = personBlocks(d, k, { align: L, nameSize: 17, nameColor: '111111', lineSize: 14, lineColor: '444444', lineSpacing: 372 });
+        const blockLabel = text => k.para(k.run(text, { bold: true, allCaps: true, size: fs(11), color: k.accent, characterSpacing: px(2.4) }), {
+            spacing: { before: px(14), after: px(6) },
+            border: { top: { ...k.line(1, 'DDE1E6'), space: 10 } }
+        });
+        const mainBottom = [
+            blockLabel('Submitted To'), ...people.teacher,
+            blockLabel(`Submitted By${d.isGroup ? ' (Group)' : ''}`), ...people.students
+        ];
+
+        const sideCell = (children, valign) => k.cell(children, {
+            width: sideW, shading: k.shade(d.accent.base), margins: k.margins(16, 18), verticalAlign: valign
+        });
+        const mainCell = (children, valign) => k.cell(children, {
+            width: mainW, margins: { top: px(4), bottom: px(4), left: mm(12), right: 0 }, verticalAlign: valign
+        });
+        const table = k.table([
+            k.row([sideCell(sideTop, D.VerticalAlignTable.TOP), mainCell(mainTop, D.VerticalAlignTable.CENTER)],
+                { height: { value: mm(163), rule: D.HeightRule.EXACT } }),
+            k.row([sideCell([label('Date of Submission', soft),
+                k.para(k.run(d.submissionDate, { bold: true, size: fs(18), color: 'FFFFFF' }), { spacing: { before: px(4) } })
+            ], D.VerticalAlignTable.BOTTOM), mainCell(mainBottom, D.VerticalAlignTable.BOTTOM)],
+                { height: { value: mm(107), rule: D.HeightRule.EXACT } })
+        ], [sideW, mainW]);
+
+        return {
+            font: 'Calibri', color: '2B2F36', size: fs(16),
+            margin: { top: edge, right: edge, bottom: edge, left: edge },
+            children: [table, k.spacer(1)]
+        };
+    };
+
+    builders.academic = (d, images, k) => {
+        const { D } = k;
+        const C = D.AlignmentType.CENTER;
+        const side = mm(22);
+        const width = A4.width - 2 * side;
+        const widthPx = width / 15;
+        const f = k.flow();
+
+        const course = [d.courseCode, d.courseTitle].filter(Boolean).join(': ');
+        const purpose = 'Submitted in partial fulfilment of the requirements of the course';
+        const lab = labLine(d);
+
+        // Spread the four blocks like the preview (the footer holds the bottom block).
+        const titleLines = d.title ? estimateLines(`“${d.title}”`, 24, widthPx) : 0;
+        const topH = 32 + (d.title ? 10 + 20 + 10 + titleLines * 32 : 0);
+        const purposeH = estimateLines(purpose, 16, widthPx * 0.8) * 24 + 6 + 24 + (lab ? 24 : 0);
+        const logoH = images.length ? Math.max(...images.map(i => i.box.h)) * 0.7 : 0;
+        const peopleH = 26 + Math.max(4, studentLineCount(d, 15, widthPx / 2 - 15)) * 28;
+        const available = (297 - 22 - 45) * 3.7795;
+        const blocks = [topH, purposeH, logoH, peopleH].filter(Boolean);
+        const gap = Math.max(14, 0.85 * (available - blocks.reduce((a, b) => a + b, 0)) / blocks.length);
+
+        f.p(k.run(d.coverType, { bold: true, size: fs(26), color: k.accent, characterSpacing: px(2) }), { alignment: C });
+        if (d.title) {
+            f.gap(10);
+            f.p(k.run('on', { italics: true, size: fs(16) }), { alignment: C });
+            f.gap(10);
+            f.p(k.run(`“${d.title}”`, { bold: true, size: fs(24), color: '111111' }), { alignment: C, spacing: { line: 312 } });
+        }
+        f.gap(gap);
+        f.p(k.run(purpose, { italics: true, size: fs(16) }), { alignment: C, indent: { left: Math.round(width * 0.1), right: Math.round(width * 0.1) }, spacing: { line: 360 } });
+        f.gap(6);
+        f.p(k.run(course, { bold: true, size: fs(18) }), { alignment: C });
+        if (lab) {
+            f.gap(4);
+            f.p(k.run(lab, { size: fs(15) }), { alignment: C });
+        }
+        if (images.length) {
+            f.gap(gap);
+            k.logos(f, images, { scale: 0.7 });
+        }
+        f.gap(gap);
+
+        const people = personBlocks(d, k, { align: C, nameSize: 17, nameColor: '222222', lineSize: 15, lineColor: '222222', lineSpacing: 360 });
+        const label = text => k.para(k.run(text, { bold: true, underline: {}, size: fs(15), color: k.accent }), { alignment: C, spacing: { after: px(8) } });
+        const gutter = px(30);
+        const colW = Math.round((width - gutter) / 2);
+        f.block(k.table([k.row([
+            k.cell([label('Submitted By'), ...people.students], { width: colW }),
+            k.cell([], { width: width - 2 * colW }),
+            k.cell([label('Submitted To'), ...people.teacher], { width: colW })
+        ])], [colW, width - 2 * colW, colW]));
+
+        const footer = [
+            k.para(k.run(departmentLine(d), { bold: true, size: fs(17) }), { alignment: C }),
+            ...(d.showUniversity ? [k.para(k.run(d.university, { bold: true, size: fs(19), color: '111111' }), { alignment: C, spacing: { before: px(4) } })] : []),
+            k.para(k.run(`Date of Submission: ${d.submissionDate}`, { size: fs(15) }), { alignment: C, spacing: { before: px(10) } })
+        ];
+
+        return {
+            font: 'Times New Roman', color: '222222', size: fs(16),
+            margin: { top: mm(22), right: side, bottom: mm(45), left: side, footer: mm(18) },
+            children: f.end(),
+            footer
+        };
+    };
+
+    builders.bold = (d, images, k) => {
+        const { D } = k;
+        const L = D.AlignmentType.LEFT;
+        const R = D.AlignmentType.RIGHT;
+        const side = mm(18);
+        const width = A4.width - 2 * side;
+        const widthPx = width / 15;
+        const f = k.flow();
+
+        // Header: university and department on the left, logo on the right, accent rule below.
+        const headText = [];
+        if (d.showUniversity) {
+            headText.push(k.para(k.run(d.university, { bold: true, allCaps: true, size: fs(12), color: '555555', characterSpacing: px(2) })));
+        }
+        headText.push(k.para(k.run(departmentLine(d), { bold: true, size: fs(17), color: '111111' }), { spacing: { before: d.showUniversity ? px(6) : 0 } }));
+        const logoW = Math.round(width * 0.35);
+        const logo = images.length ? k.logoRuns(images, 0.36) : null;
+        f.block(k.table([k.row([
+            k.cell(headText, { width: width - logoW, verticalAlign: D.VerticalAlignTable.CENTER, margins: { top: 0, left: 0, right: 0, bottom: px(16) } }),
+            k.cell(logo ? [k.para(logo.runs, { alignment: R })] : [], { width: logoW, verticalAlign: D.VerticalAlignTable.CENTER, margins: { top: 0, left: 0, right: 0, bottom: px(16) } })
+        ])], [width - logoW, logoW], { borders: { ...k.NO_BORDERS, bottom: k.line(3, k.accent) } }));
+
+        // The colour panel goes in the footer; size the bottom margin to fit it.
+        const panelLines = Math.max(3, studentLineCount(d, 14, (width / 15 - 80) / 2));
+        const panelH = 24 + 18 + 24 + 26 + panelLines * 24 + 16 + 12 + 20;
+        const bottomMargin = mm(16) + px(panelH) + mm(4);
+
+        // Centre the hero block between the header and the panel.
+        const headH = Math.max(logo ? logo.height : 0, d.showUniversity ? 50 : 26) + 19;
+        const titleLines = d.title ? estimateLines(d.title, 22, widthPx * 0.92) : 0;
+        const heroH = 84 + 10 + 30 + 22 + 28 + (d.title ? 22 + titleLines * 31 : 0) + (labLine(d) ? 10 + 20 : 0);
+        const available = 1123 - 68 - bottomMargin / 15 - headH;
+        f.gap(Math.max(20, (available - heroH) / 2));
+
+        f.p(k.run(d.courseCode, { bold: true, size: fs(76), color: k.accent }), { alignment: L });
+        f.gap(10);
+        f.p(k.run(d.courseTitle, { size: fs(24), color: '333333' }));
+        f.gap(22);
+        f.p(k.run(`  ${d.coverType}  `, { bold: true, size: fs(14), color: 'FFFFFF', characterSpacing: px(3), shading: k.shade(d.accent.base) }));
+        if (d.title) {
+            f.gap(22);
+            f.p(k.run(d.title, { size: fs(22), color: '222222' }), { indent: { right: Math.round(width * 0.08) }, spacing: { line: 336 } });
+        }
+        if (labLine(d)) {
+            f.gap(10);
+            f.p(k.run(labLine(d), { size: fs(15), color: '555555' }));
+        }
+
+        const people = personBlocks(d, k, { align: L, nameSize: 18, nameColor: 'FFFFFF', lineSize: 14, lineColor: 'F2F4F7', lineSpacing: 372 });
+        const label = text => k.para(k.run(text, { bold: true, allCaps: true, size: fs(11), color: d.accent.soft, characterSpacing: px(2) }), { spacing: { after: px(8) } });
+        const innerW = width - 2 * px(28);
+        const gutter = px(24);
+        const colW = Math.round((innerW - gutter) / 2);
+        const columns = k.table([k.row([
+            k.cell([label('Submitted To'), ...people.teacher], { width: colW }),
+            k.cell([], { width: innerW - 2 * colW }),
+            k.cell([label(`Submitted By${d.isGroup ? ' (Group)' : ''}`), ...people.students], { width: colW })
+        ])], [colW, innerW - 2 * colW, colW]);
+        const date = k.para(k.run(`Date of Submission: ${d.submissionDate}`, { bold: true, size: fs(14), color: 'FFFFFF' }), {
+            spacing: { before: px(16) },
+            border: { top: { ...k.line(1, d.accent.soft), space: 8 } }
+        });
+        const footer = [k.table([k.row([k.cell([columns, date], {
+            width, shading: k.shade(d.accent.base), margins: { top: px(24), bottom: px(18), left: px(28), right: px(28) }
+        })])], [width])];
+
+        return {
+            font: 'Calibri', color: '222222', size: fs(16),
+            margin: { top: mm(18), right: side, bottom: bottomMargin, left: side, footer: mm(16) },
+            children: f.items,
+            footer
+        };
+    };
+
+    builders.elegant = (d, images, k) => {
+        const { D } = k;
+        const C = D.AlignmentType.CENTER;
+        const side = mm(24);
+        const width = A4.width - 2 * side;
+        const widthPx = width / 15;
+        const f = k.flow();
+
+        const course = [d.courseCode, d.courseTitle].filter(Boolean).join(' — ');
+        const lab = labLine(d);
+        const ornament = () => f.p(k.run('—————————   ◆   —————————', { size: fs(12), color: k.accent }), { alignment: C });
+
+        // Four blocks spread down the page: header, centre, people, date.
+        const logoH = images.length ? Math.max(...images.map(i => i.box.h)) * 0.72 + 10 : 0;
+        const headH = logoH + (d.showUniversity ? 18 : 0) + 6 + 21;
+        const titleLines = d.title ? estimateLines(d.title, 21, widthPx * 0.88) : 0;
+        const centreH = 16 + 20 + 30 + (d.title ? 14 + titleLines * 33 : 0) + 12 + 21 + (lab ? 12 + 21 : 0) + 20 + 16;
+        const peopleH = 28 + Math.max(4, studentLineCount(d, 14.5, widthPx / 2 - 15)) * 28;
+        const available = (297 - 22 - 32) * 3.7795; // the date sits in the footer
+        const gap = Math.max(12, 0.85 * (available - headH - centreH - peopleH) / 3);
+
+        k.logos(f, images, { scale: 0.72 });
+        f.gap(10);
+        if (d.showUniversity) {
+            f.p(k.run(d.university, { allCaps: true, size: fs(13), color: '555555', characterSpacing: px(3) }), { alignment: C });
+            f.gap(6);
+        }
+        f.p(k.run(departmentLine(d), { italics: true, size: fs(16) }), { alignment: C });
+        f.gap(gap);
+
+        ornament();
+        f.gap(20);
+        f.p(k.run(d.coverType, { allCaps: true, size: fs(24), color: k.accent, characterSpacing: px(6) }), { alignment: C });
+        if (d.title) {
+            f.gap(14);
+            f.p(k.run(d.title, { italics: true, size: fs(21), color: '111111' }), {
+                alignment: C, indent: { left: Math.round(width * 0.06), right: Math.round(width * 0.06) }, spacing: { line: 336 }
+            });
+        }
+        f.gap(12);
+        f.p(k.run(course, { size: fs(16) }), { alignment: C });
+        if (lab) {
+            f.gap(12);
+            f.p(k.run(lab, { size: fs(16) }), { alignment: C });
+        }
+        f.gap(20);
+        ornament();
+        f.gap(gap);
+
+        const people = personBlocks(d, k, { align: C, nameSize: 17, nameColor: '111111', lineSize: 14.5, lineColor: '2A2A2A', lineSpacing: 372 });
+        const label = text => k.para(k.run(text, { italics: true, size: fs(15), color: k.accent }), { alignment: C, spacing: { after: px(8) } });
+        const gutter = px(30);
+        const colW = Math.round((width - gutter) / 2);
+        f.block(k.table([k.row([
+            k.cell([label('Presented to'), ...people.teacher], { width: colW }),
+            k.cell([], { width: width - 2 * colW }),
+            k.cell([label('Presented by'), ...people.students], { width: colW })
+        ])], [colW, width - 2 * colW, colW]));
+
+        const footer = [k.para(k.run(`Date of Submission: ${d.submissionDate}`, { size: fs(15) }), { alignment: C })];
+        const frame = { style: D.BorderStyle.SINGLE, size: 6, color: k.accent, space: 31 };
+        return {
+            font: 'Georgia', color: '2A2A2A', size: fs(16),
+            margin: { top: mm(22), right: side, bottom: mm(32), left: side, footer: mm(20) },
+            footer,
+            borders: {
+                pageBorders: { display: D.PageBorderDisplay.FIRST_PAGE, offsetFrom: D.PageBorderOffsetFrom.PAGE },
+                pageBorderTop: frame, pageBorderLeft: frame, pageBorderBottom: frame, pageBorderRight: frame
+            },
+            children: f.end()
         };
     };
 

@@ -558,14 +558,14 @@ const DEPARTMENT_ABBREVIATIONS = {
 
 // Form fields saved in share links and saved cover pages, in form order.
 const FORM_FIELDS = [
-    'logoSelect', 'coverpagename', 'department',
+    'logoSelect', 'coverpagename', 'department', 'departmentName',
     'courseTitle', 'courseCode', 'coverType', 'titleName', 'experimentNo', 'performanceDate',
-    'teacherName', 'teacherDesignation', 'teacherDepartment',
+    'teacherName', 'teacherDesignation', 'teacherDepartment', 'teacherDepartmentName',
     'studentId', 'studentName', 'section', 'submissionDate'
 ];
 
 const REQUIRED_FIELDS = [
-    ['department', 'Department'],
+    ['departmentName', 'Department'],
     ['courseTitle', 'Course Title'],
     ['courseCode', 'Course Code'],
     ['coverType', 'Type of Cover Page'],
@@ -603,10 +603,77 @@ function getSelectedLogoOptions() {
     return selected.length ? selected : [logoSelect.options[0]];
 }
 
+// ===== Department fields =====
+// Each department is a text box (what gets printed) plus a list to pick from.
+// The list's <select> keeps the department code (used for the short form,
+// the course and teacher suggestions, and older share links). It always
+// follows the text: a listed name selects its code, anything else clears it.
+const DEPARTMENT_FIELDS = [
+    { pickerId: 'department', inputId: 'departmentName' },
+    { pickerId: 'teacherDepartment', inputId: 'teacherDepartmentName' }
+];
+
+// "Department of Law" and "Law" both print as "Department of Law".
+function cleanDepartmentName(text) {
+    return String(text || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/^(the\s+)?(department|dept\.?)\s+of\s*:?\s*/i, '');
+}
+
+function departmentKey(text) {
+    return cleanDepartmentName(text).toLowerCase().replace(/\s*&\s*/g, ' and ');
+}
+
+function findDepartmentCode(picker, text) {
+    const key = departmentKey(text);
+    if (!key) return '';
+    const match = Array.from(picker.options).find(option => option.value && departmentKey(option.text) === key);
+    return match ? match.value : '';
+}
+
+// Point the list at the department typed in the box. Returns true if it changed.
+function syncDepartmentPicker({ pickerId, inputId }) {
+    const picker = document.getElementById(pickerId);
+    const code = findDepartmentCode(picker, document.getElementById(inputId).value);
+    if (picker.value === code && picker.selectedIndex !== -1) return false;
+    picker.value = code; // '' selects the hidden "Select a Department" option
+    return true;
+}
+
+// Fill the text box from the list's current code (used for older saved data).
+function fillDepartmentNameFromPicker({ pickerId, inputId }) {
+    const picker = document.getElementById(pickerId);
+    const option = picker.options[picker.selectedIndex];
+    document.getElementById(inputId).value = option && option.value ? option.text : '';
+}
+
+function setupDepartmentFields() {
+    DEPARTMENT_FIELDS.forEach(field => {
+        const picker = document.getElementById(field.pickerId);
+        const input = document.getElementById(field.inputId);
+
+        // Picking from the list (or an autofill choosing a department) fills the box.
+        picker.addEventListener('change', () => {
+            if (!picker.value) return;
+            input.value = picker.options[picker.selectedIndex].text;
+            input.classList.remove('field-error');
+        });
+
+        // Typing keeps the code in step without changing what was typed.
+        input.addEventListener('input', () => {
+            if (syncDepartmentPicker(field) && field.pickerId === 'department') {
+                filterDataListsByDepartment(picker.value || null);
+            }
+        });
+    });
+}
+
 function getCoverData() {
-    const departmentSelect = document.getElementById('department');
-    const department = departmentSelect.value;
+    const department = getValue('department');
+    const departmentName = cleanDepartmentName(getValue('departmentName'));
     const teacherDepartment = getValue('teacherDepartment');
+    const teacherDepartmentName = cleanDepartmentName(getValue('teacherDepartmentName'));
     const logos = getSelectedLogoOptions().map(option => ({
         src: option.value,
         alt: option.text.trim(),
@@ -622,7 +689,7 @@ function getCoverData() {
         university: UNIVERSITY_NAME,
         showUniversity: !logos.some(logo => LOGOS_WITH_UNIVERSITY_NAME.includes(logo.src.replace(/^\.\//, ''))),
         logos,
-        department: department ? departmentSelect.options[departmentSelect.selectedIndex].text : '',
+        department: departmentName,
         departmentAbbr: DEPARTMENT_ABBREVIATIONS[department] || '',
         courseCode: getValue('courseCode'),
         courseTitle: getValue('courseTitle'),
@@ -634,7 +701,11 @@ function getCoverData() {
         teacher: {
             name: getValue('teacherName'),
             designation: getValue('teacherDesignation'),
-            department: DEPARTMENT_ABBREVIATIONS[teacherDepartment] || DEPARTMENT_ABBREVIATIONS[department] || 'N/A'
+            // A listed department prints as its short form; a typed one prints as written.
+            // With no teacher department, the student's department is used.
+            department: teacherDepartmentName
+                ? (DEPARTMENT_ABBREVIATIONS[teacherDepartment] || teacherDepartmentName)
+                : (DEPARTMENT_ABBREVIATIONS[department] || departmentName || 'N/A')
         },
         students,
         isGroup: students.length > 1,
@@ -653,7 +724,38 @@ function updateContent() {
     const overflowing = content.clientHeight > 0 && content.scrollHeight > content.clientHeight + 2;
     document.getElementById('previewWarning').classList.toggle('hidden', !overflowing);
 
+    document.getElementById('clearPerformanceDate').disabled = !getValue('performanceDate');
+    syncLogoPicker();
+    fitPreviewToScreen();
+
     scheduleThumbnailRender();
+}
+
+// On phones the A4 page is scaled down to the screen width (see styles.css).
+const MOBILE_QUERY = window.matchMedia('(max-width: 768px)');
+
+function fitPreviewToScreen() {
+    const content = document.getElementById('content');
+    if (!MOBILE_QUERY.matches) {
+        content.style.removeProperty('--preview-scale');
+        return;
+    }
+    const available = document.getElementById('outputSection').clientWidth - 16;
+    const pageWidth = content.offsetWidth;
+    if (available <= 0 || !pageWidth) return; // hidden (Edit tab): fitted when shown
+    const scale = Math.min(1, Math.max(0.3, available / pageWidth));
+    content.style.setProperty('--preview-scale', scale.toFixed(4));
+}
+
+function setupClearButtons() {
+    const input = document.getElementById('performanceDate');
+    document.getElementById('clearPerformanceDate').addEventListener('click', () => {
+        input.value = '';
+        // Runs the usual listeners, which re-render the preview and disable the button
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        input.focus();
+    });
 }
 
 function onFieldChange(event) {
@@ -714,6 +816,19 @@ function setupTemplatePicker() {
         picker.appendChild(swatch);
     });
 
+    // Any other colour. Too-light colours are darkened so white text stays readable.
+    const custom = document.createElement('label');
+    custom.className = 'accent-swatch accent-custom';
+    custom.title = 'Custom colour';
+    const customInput = document.createElement('input');
+    customInput.type = 'color';
+    customInput.id = 'customAccent';
+    customInput.value = '#1F3A68';
+    customInput.setAttribute('aria-label', 'Custom accent colour');
+    customInput.addEventListener('input', () => selectAccent(customInput.value));
+    custom.appendChild(customInput);
+    picker.appendChild(custom);
+
     try {
         currentTemplateId = CoverTemplates.get(localStorage.getItem(TEMPLATE_KEY)).id;
         currentAccent = CoverTemplates.normalizeHex(localStorage.getItem(ACCENT_KEY));
@@ -730,12 +845,23 @@ function syncTemplatePicker() {
         card.classList.toggle('active', active);
         card.setAttribute('aria-checked', String(active));
     });
-    document.querySelectorAll('.accent-swatch').forEach(swatch => {
+    document.querySelectorAll('.accent-swatch[data-accent]').forEach(swatch => {
         const active = swatch.dataset.accent === currentAccent;
         swatch.classList.toggle('active', active);
         swatch.setAttribute('aria-checked', String(active));
         swatch.disabled = !template.usesAccent;
     });
+    const custom = document.querySelector('.accent-custom');
+    if (custom) {
+        const customInput = custom.querySelector('input');
+        const isCustom = !CoverTemplates.accents.some(accent => accent.hex === currentAccent);
+        custom.classList.toggle('active', isCustom);
+        custom.style.setProperty('--custom-accent', currentAccent);
+        custom.title = isCustom ? `Custom colour (${currentAccent})` : 'Custom colour';
+        // Leave the colour picker alone while it is being used
+        if (isCustom && document.activeElement !== customInput) customInput.value = currentAccent.toLowerCase();
+        customInput.disabled = !template.usesAccent;
+    }
     const picker = document.getElementById('accentPicker');
     picker.classList.toggle('is-disabled', !template.usesAccent);
     picker.title = template.usesAccent ? 'Accent colour' : `The ${template.name} template is black and white`;
@@ -1017,6 +1143,14 @@ function applyFormData(data) {
         if (el) el.value = String(data[id]);
     });
 
+    // Older data has only the department code: show its name in the text box.
+    DEPARTMENT_FIELDS.forEach(field => {
+        if (data[field.inputId] === undefined || data[field.inputId] === null) {
+            fillDepartmentNameFromPicker(field);
+        }
+        syncDepartmentPicker(field);
+    });
+
     // Older links stored the logo in a `logoSelection` array as well.
     const logo = data.logoSelect || (Array.isArray(data.logoSelection) ? data.logoSelection[0] : '');
     const logoSelect = document.getElementById('logoSelect');
@@ -1069,39 +1203,110 @@ function loadSharedData() {
     }
 }
 
-async function shortenUrl(longUrl) {
+// ===== Short links =====
+// TinyURL and is.gd are free and need no account. TinyURL refuses requests sent
+// straight from other websites (no CORS), so it is reached through the Apps
+// Script in analytics/ when SHORT_LINK_URL is set (see analytics/README.md).
+// Otherwise is.gd is used directly. If both fail, the full link is shared; it works too.
+const SHORT_LINK_URL = ''; // the Apps Script web app URL (the one ending in /exec)
+const SHORT_LINK_TIMEOUT = 8000;
+const shortLinkCache = new Map();
+
+async function shortenWithTinyUrl(longUrl) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), SHORT_LINK_TIMEOUT);
     try {
-        const response = await fetch(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(longUrl)}`);
-        if (!response.ok) throw new Error('Network response was not ok');
-        return await response.text();
-    } catch (error) {
-        console.error('Error shortening URL:', error);
-        return longUrl;
+        const response = await fetch(`${SHORT_LINK_URL}?action=shorten&url=${encodeURIComponent(longUrl)}`,
+            { signal: controller.signal });
+        const result = await response.json();
+        if (result && /^https:\/\/tinyurl\.com\/[\w-]+$/.test(result.shortUrl || '')) return result.shortUrl;
+        throw new Error(result && result.error || 'no short link');
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+// is.gd answers with JSONP (a script that calls our callback), which works from any site.
+function shortenWithIsGd(longUrl) {
+    return new Promise((resolve, reject) => {
+        const callbackName = `nubtkShortLink_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        const script = document.createElement('script');
+        const finish = () => {
+            clearTimeout(timer);
+            window[callbackName] = () => {}; // a late answer after a timeout does nothing
+            script.remove();
+        };
+        const timer = setTimeout(() => { finish(); reject(new Error('is.gd timed out')); }, SHORT_LINK_TIMEOUT);
+        window[callbackName] = result => {
+            finish();
+            if (result && /^https:\/\/is\.gd\/[\w-]+$/.test(result.shorturl || '')) resolve(result.shorturl);
+            else reject(new Error(result && result.errormessage || 'is.gd error'));
+        };
+        script.onerror = () => { finish(); reject(new Error('is.gd did not load')); };
+        script.src = `https://is.gd/create.php?format=json&callback=${callbackName}&url=${encodeURIComponent(longUrl)}`;
+        document.head.appendChild(script);
+    });
+}
+
+async function shortenUrl(longUrl) {
+    if (shortLinkCache.has(longUrl)) return shortLinkCache.get(longUrl);
+    const services = SHORT_LINK_URL ? [shortenWithTinyUrl, shortenWithIsGd] : [shortenWithIsGd];
+    for (const service of services) {
+        try {
+            const shortLink = await service(longUrl);
+            shortLinkCache.set(longUrl, shortLink);
+            return shortLink;
+        } catch (error) {
+            console.warn('Could not create a short link:', error.message);
+        }
+    }
+    return longUrl;
+}
+
+let currentShareLink = '';
+
+async function copyText(text, input) {
+    try {
+        await navigator.clipboard.writeText(text);
+    } catch {
+        // Older browsers, or no clipboard permission: copy from the text box
+        input.select();
+        if (!document.execCommand('copy')) throw new Error('copy failed');
     }
 }
 
 async function shareLink() {
-    const shortLink = await shortenUrl(generateShareableLink());
+    const longLink = generateShareableLink();
+    currentShareLink = await withBusyButton(document.getElementById('shareButton'), 'Creating link…',
+        () => shortenUrl(longLink));
+    const isShort = currentShareLink !== longLink;
+
+    const linkText = document.getElementById('shareLinkText');
+    linkText.value = currentShareLink;
+    document.getElementById('shareLinkNote').textContent = isShort
+        ? 'Short link ready. Anyone with it can open this cover page.'
+        : 'A short link could not be made right now, so this is the full link. It works the same.';
     document.getElementById('shareModal').style.display = 'block';
+}
 
-    document.getElementById('copyLink').onclick = function () {
-        navigator.clipboard.writeText(shortLink).then(() => {
-            showNotification('Short link copied to clipboard!');
-        });
-    };
+function setupShareModal() {
+    const linkText = document.getElementById('shareLinkText');
+    linkText.addEventListener('focus', () => linkText.select());
 
-    document.getElementById('shareMail').onclick = function () {
-        const subject = encodeURIComponent('Cover Page Generator Data');
-        const body = encodeURIComponent(`Check out my cover page data through the following link: ${shortLink}`);
-        window.location.href = `mailto:?subject=${subject}&body=${body}`;
-    };
+    document.getElementById('copyLink').addEventListener('click', () => {
+        copyText(currentShareLink, linkText)
+            .then(() => showNotification('Link copied to clipboard!'))
+            .catch(() => showNotification('Could not copy. Select the link and copy it yourself.', 'error'));
+    });
 
-    document.getElementById('shareMailNubtk').onclick = function () {
-        const recipient = 'haquenubtk@gmail.com';
-        const subject = encodeURIComponent('Cover Page Generator Data');
-        const body = encodeURIComponent(`Check out my cover page data through the following link: ${shortLink}`);
-        window.location.href = `mailto:${recipient}?subject=${subject}&body=${body}`;
-    };
+    const mailBody = () => encodeURIComponent(`Check out my cover page data through the following link: ${currentShareLink}`);
+    const subject = encodeURIComponent('Cover Page Generator Data');
+    document.getElementById('shareMail').addEventListener('click', () => {
+        window.location.href = `mailto:?subject=${subject}&body=${mailBody()}`;
+    });
+    document.getElementById('shareMailNubtk').addEventListener('click', () => {
+        window.location.href = `mailto:haquenubtk@gmail.com?subject=${subject}&body=${mailBody()}`;
+    });
 }
 
 function showNotification(message, type = 'success', duration = 3000) {
@@ -1202,6 +1407,119 @@ function setupLogoSelection() {
     }
 }
 
+// ===== Logo picker: pictures instead of names =====
+// The hidden #logoSelect stays the source of truth (saving, sharing, departments);
+// this picker only shows its options as images and sets its value.
+
+function logoOptionName(option) {
+    return option.text.replace(/\s+/g, ' ').trim();
+}
+
+function setupLogoPicker() {
+    const select = document.getElementById('logoSelect');
+    const button = document.getElementById('logoPickerButton');
+    const panel = document.getElementById('logoPickerPanel');
+    const picker = document.getElementById('logoPicker');
+
+    Array.from(select.options).forEach((option, index) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'logo-picker-option';
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-label', logoOptionName(option));
+        item.dataset.index = String(index);
+        item.tabIndex = -1;
+        const img = document.createElement('img');
+        img.alt = '';
+        img.dataset.src = option.value; // loaded on first open, not with the page
+        item.appendChild(img);
+        item.addEventListener('click', () => chooseLogo(index));
+        panel.appendChild(item);
+    });
+
+    const items = () => Array.from(panel.querySelectorAll('.logo-picker-option'));
+
+    function open() {
+        items().forEach(item => {
+            const img = item.querySelector('img');
+            if (!img.src) img.src = img.dataset.src;
+        });
+        panel.hidden = false;
+        button.setAttribute('aria-expanded', 'true');
+        const current = items()[select.selectedIndex] || items()[0];
+        current.focus();
+        current.scrollIntoView({ block: 'nearest' });
+    }
+
+    function close({ focusButton = false } = {}) {
+        if (panel.hidden) return;
+        panel.hidden = true;
+        button.setAttribute('aria-expanded', 'false');
+        if (focusButton) button.focus();
+    }
+
+    function chooseLogo(index) {
+        if (select.selectedIndex !== index) {
+            select.selectedIndex = index;
+            // Runs the usual listeners: preview, saved choice, department from the logo
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        syncLogoPicker();
+        close({ focusButton: true });
+    }
+
+    button.addEventListener('click', () => (panel.hidden ? open() : close()));
+    button.addEventListener('keydown', event => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            open();
+        }
+    });
+
+    panel.addEventListener('keydown', event => {
+        const list = items();
+        const index = list.indexOf(document.activeElement);
+        const columns = Math.max(1, Math.round(panel.clientWidth / (list[0].offsetWidth || 1)));
+        const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns };
+        if (event.key in moves) {
+            event.preventDefault();
+            const next = Math.min(list.length - 1, Math.max(0, index + moves[event.key]));
+            list[next].focus();
+        } else if (event.key === 'Home' || event.key === 'End') {
+            event.preventDefault();
+            list[event.key === 'Home' ? 0 : list.length - 1].focus();
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            close({ focusButton: true });
+        } else if (event.key === 'Tab') {
+            close();
+        }
+    });
+
+    // Close when clicking or tapping anywhere else
+    document.addEventListener('pointerdown', event => {
+        if (!picker.contains(event.target)) close();
+    });
+
+    syncLogoPicker();
+}
+
+// Show the chosen logo on the button. Called from updateContent, so it also
+// follows saved data, share links and the remembered logo.
+function syncLogoPicker() {
+    const select = document.getElementById('logoSelect');
+    const option = select.options[select.selectedIndex] || select.options[0];
+    const current = document.getElementById('logoPickerCurrent');
+    if (!option || !current) return;
+    if (current.getAttribute('src') !== option.value) current.src = option.value;
+    current.alt = logoOptionName(option);
+    document.querySelectorAll('.logo-picker-option').forEach((item, index) => {
+        const selected = index === select.selectedIndex;
+        item.classList.toggle('selected', selected);
+        item.setAttribute('aria-selected', String(selected));
+    });
+}
+
 function setupLogoPreview() {
     const previewLogoBtn = document.getElementById('previewLogoBtn');
     const logoPreviewModal = document.getElementById('logoPreviewModal');
@@ -1229,7 +1547,7 @@ function setupLogoPreview() {
 // ===== QR codes =====
 
 async function generateAndShowQRCode() {
-    const shortLink = await shortenUrl(generateShareableLink());
+    const shortLink = currentShareLink || await shortenUrl(generateShareableLink());
     const qr = qrcode(0, 'M');
     qr.addData(shortLink);
     qr.make();
@@ -1279,21 +1597,42 @@ function closeScanner() {
     }
 }
 
-async function onScanSuccess(decodedText) {
+// Short links in QR codes lead back to this site with the data in the address.
+const SHORT_LINK_HOSTS = ['tinyurl.com', 'is.gd'];
+
+function onScanSuccess(decodedText) {
     closeScanner();
 
+    let url;
     try {
-        // Follow the short link to the full URL that carries the data
-        const response = await fetch(decodedText, { method: 'HEAD', redirect: 'follow' });
-        const encodedData = new URL(response.url).searchParams.get('data');
-        if (!encodedData) throw new Error('No data found in the URL');
-
-        applyFormData(parseSharedData(encodedData));
-        showNotification('Form fields have been populated from the QR code.');
-    } catch (error) {
-        console.error('Error parsing QR code data:', error);
-        showNotification('Error parsing QR code data. Please try again.', 'error');
+        url = new URL(String(decodedText).trim());
+    } catch {
+        showNotification('This QR code is not a cover page link.', 'error');
+        return;
     }
+
+    // A full link carries the data itself
+    const encodedData = url.searchParams.get('data');
+    if (encodedData) {
+        try {
+            applyFormData(parseSharedData(encodedData));
+            showNotification('Form fields have been populated from the QR code.');
+        } catch (error) {
+            console.error('Error parsing QR code data:', error);
+            showNotification('Error parsing QR code data. Please try again.', 'error');
+        }
+        return;
+    }
+
+    // A browser cannot read where another site's short link leads, so open it:
+    // it redirects back to this page with the data, which then fills the form.
+    if (url.protocol === 'https:' && SHORT_LINK_HOSTS.includes(url.hostname.replace(/^www\./, ''))) {
+        showNotification('Opening the shared cover page…', 'info');
+        window.location.href = url.href;
+        return;
+    }
+
+    showNotification('This QR code is not a cover page link.', 'error');
 }
 
 function onScanFailure(error) {
@@ -1466,6 +1805,7 @@ document.addEventListener('DOMContentLoaded', () => {
     populateDataLists();
     setupCourseCodeAutofill();
     setupCourseTitleAutofill();
+    setupDepartmentFields(); // before the autofills and input listeners, which rely on it running first
     setupTeacherNameAutofill();
     setupStudentNameAutofill();
     setupStudentIdAutofill();
@@ -1473,8 +1813,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     setupTemplatePicker();
     setupGroupMembers();
+    setupClearButtons();
+    setupLogoPicker();
     addInputListeners();
     setupModals();
+    setupShareModal();
 
     // Today's date is the default; a share link can override it below
     setCurrentDate();
@@ -1505,6 +1848,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('editTab').addEventListener('click', () => switchTab('edit'));
     document.getElementById('previewTab').addEventListener('click', () => switchTab('preview'));
     switchTab('preview');
+    MOBILE_QUERY.addEventListener('change', fitPreviewToScreen);
+    window.addEventListener('resize', fitPreviewToScreen);
 
     setupVisitorStats();
 });

@@ -616,3 +616,481 @@
 .tpl-lab .cv-eval td {
   height: 24mm;
 }
+
+/* ===== Sidebar: colour side column ===== */
+.tpl-sidebar {
+  padding: 12mm;
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+  color: #2b2f36;
+}
+
+.tpl-sidebar .cv-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 60mm 1fr;
+  grid-template-rows: 1fr auto;
+}
+
+.tpl-sidebar .cv-side {
+  background: var(--accent);
+  color: #fff;
+  padding: 16px 18px;
+}
+
+.tpl-sidebar .cv-logo-box {
+  background: #fff;
+  padding: 10px;
+}
+
+.tpl-sidebar .logo-container,
+.tpl-sidebar .logo {
+  margin: 0;
+}
+
+.tpl-sidebar .logo {
+  width: 100%;
+  height: auto;
+  max-height: 160px;
+}
+
+.tpl-sidebar .logo img {
+  max-height: 150px;
+}
+
+.tpl-sidebar .cv-uni {
+  margin-top: 22px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.tpl-sidebar .cv-dept {
+  margin-top: 12px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.tpl-sidebar .cv-side-bottom {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.tpl-sidebar .cv-side .cv-label {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.tpl-sidebar .cv-date {
+  margin-top: 4px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.tpl-sidebar .cv-main-top {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 0 0 12mm;
+}
+
+.tpl-sidebar .cv-type,
+.tpl-sidebar .cv-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.tpl-sidebar .cv-type {
+  font-size: 13px;
+  letter-spacing: 3px;
+}
+
+.tpl-sidebar .cv-headline {
+  margin: 12px 0 16px;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #111;
+}
+
+.tpl-sidebar .cv-course {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #555;
+}
+
+.tpl-sidebar .cv-main-bottom {
+  padding: 0 0 0 12mm;
+}
+
+.tpl-sidebar .cv-block {
+  padding: 14px 0;
+  border-top: 1px solid #dde1e6;
+}
+
+.tpl-sidebar .cv-block .cv-label {
+  margin-bottom: 6px;
+}
+
+.tpl-sidebar .cv-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: #111;
+  margin-bottom: 2px;
+}
+
+.tpl-sidebar .cv-line {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #444;
+}
+
+/* ===== Academic: thesis / project report ===== */
+.tpl-academic {
+  padding: 22mm 22mm 18mm;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  color: #222;
+}
+
+.tpl-academic .cv-type {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--accent);
+}
+
+.tpl-academic .cv-on {
+  margin: 10px 0;
+  font-size: 16px;
+  font-style: italic;
+}
+
+.tpl-academic .cv-title {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #111;
+}
+
+.tpl-academic .cv-purpose {
+  max-width: 80%;
+  font-size: 16px;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.tpl-academic .cv-course {
+  margin-top: 6px;
+  font-size: 18px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.tpl-academic .cv-lab {
+  margin-top: 4px;
+  font-size: 15px;
+  font-style: normal;
+}
+
+.tpl-academic .logo-container,
+.tpl-academic .logo {
+  margin: 0;
+}
+
+.tpl-academic .logo {
+  --logo-scale: 0.7;
+}
+
+.tpl-academic .cv-people {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+  width: 100%;
+}
+
+.tpl-academic .cv-label {
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  color: var(--accent);
+}
+
+.tpl-academic .cv-name {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.tpl-academic .cv-line {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.tpl-academic .cv-dept {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.tpl-academic .cv-uni {
+  margin-top: 4px;
+  font-size: 19px;
+  font-weight: 700;
+  color: #111;
+}
+
+.tpl-academic .cv-date {
+  margin-top: 10px;
+  font-size: 15px;
+}
+
+/* ===== Bold: big course code and colour panel ===== */
+.tpl-bold {
+  padding: 18mm 18mm 16mm;
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+  color: #222;
+}
+
+.tpl-bold .cv-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 16px;
+  border-bottom: 3px solid var(--accent);
+}
+
+.tpl-bold .cv-uni {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #555;
+}
+
+.tpl-bold .cv-dept {
+  margin-top: 6px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #111;
+}
+
+.tpl-bold .logo-container,
+.tpl-bold .logo {
+  margin: 0;
+}
+
+.tpl-bold .logo {
+  --logo-scale: 0.36;
+  justify-content: flex-end;
+}
+
+.tpl-bold .cv-hero {
+  margin: auto 0;
+  padding: 20px 0;
+}
+
+.tpl-bold .cv-code {
+  font-size: 76px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -1px;
+  color: var(--accent);
+}
+
+.tpl-bold .cv-course {
+  margin-top: 10px;
+  font-size: 24px;
+  font-weight: 600;
+  color: #333;
+}
+
+.tpl-bold .cv-type {
+  margin-top: 22px;
+}
+
+.tpl-bold .cv-type span {
+  display: inline-block;
+  padding: 6px 16px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.tpl-bold .cv-title {
+  margin-top: 22px;
+  max-width: 92%;
+  font-size: 22px;
+  line-height: 1.4;
+  color: #222;
+}
+
+.tpl-bold .cv-lab {
+  margin-top: 10px;
+  font-size: 15px;
+  color: #555;
+}
+
+.tpl-bold .cv-panel {
+  background: var(--accent);
+  color: #fff;
+  padding: 24px 28px 18px;
+}
+
+.tpl-bold .cv-panel-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.tpl-bold .cv-label {
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.tpl-bold .cv-name {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.tpl-bold .cv-line {
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.tpl-bold .cv-panel-date {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.35);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ===== Elegant: centred serif with ornaments ===== */
+.tpl-elegant {
+  padding: 22mm 24mm 20mm;
+  justify-content: space-between;
+  text-align: center;
+  font-family: Georgia, 'Times New Roman', serif;
+  color: #2a2a2a;
+}
+
+.tpl-elegant .cv-frame {
+  position: absolute;
+  top: 11mm;
+  right: 11mm;
+  bottom: 11mm;
+  left: 11mm;
+  border: 1px solid var(--accent);
+}
+
+.tpl-elegant .cv-head,
+.tpl-elegant .cv-centre,
+.tpl-elegant .cv-people,
+.tpl-elegant .cv-date {
+  position: relative;
+}
+
+.tpl-elegant .logo-container,
+.tpl-elegant .logo {
+  margin-bottom: 10px;
+}
+
+.tpl-elegant .logo {
+  --logo-scale: 0.72;
+}
+
+.tpl-elegant .cv-uni {
+  font-size: 13px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #555;
+}
+
+.tpl-elegant .cv-dept {
+  margin-top: 6px;
+  font-size: 16px;
+  font-style: italic;
+}
+
+.tpl-elegant .cv-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.tpl-elegant .cv-ornament span {
+  width: 110px;
+  border-top: 1px solid var(--accent);
+}
+
+.tpl-elegant .cv-type {
+  margin-top: 20px;
+  font-size: 24px;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.tpl-elegant .cv-title {
+  margin: 14px auto 0;
+  max-width: 88%;
+  font-size: 21px;
+  font-style: italic;
+  line-height: 1.4;
+  color: #111;
+}
+
+.tpl-elegant .cv-course {
+  margin-top: 12px;
+  font-size: 16px;
+}
+
+.tpl-elegant .cv-centre .cv-ornament:last-child {
+  margin-top: 20px;
+}
+
+.tpl-elegant .cv-people {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+}
+
+.tpl-elegant .cv-label {
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--accent);
+}
+
+.tpl-elegant .cv-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: #111;
+}
+
+.tpl-elegant .cv-line {
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.tpl-elegant .cv-date {
+  font-size: 15px;
+}

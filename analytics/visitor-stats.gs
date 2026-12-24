@@ -7,6 +7,10 @@
  *
  *   { "activeNow": 4, "totalVisitors": 5210, "updatedAt": "..." }
  *
+ * It also makes TinyURL short links for the share button (?action=shorten).
+ * TinyURL refuses requests sent straight from other websites (no CORS), so
+ * the site asks this script, and the script asks TinyURL.
+ *
  * Setup steps: see analytics/README.md.
  */
 
@@ -20,8 +24,15 @@ const START_DATE = '2015-08-14';
 // Reuse the numbers for this many seconds, to stay well within Google's free quota.
 const CACHE_SECONDS = 60;
 
+// Only links to this site are shortened, so nobody can use your script for other links.
+const SITE_URL = 'https://qknot.github.io/NUBTK-Cover-Page-Generator/';
+
 /** Answers the website's request. Called by the deployed web app URL. */
-function doGet() {
+function doGet(e) {
+  const params = (e && e.parameter) || {};
+  if (params.action === 'shorten') {
+    return jsonOutput(shortenLink(params.url));
+  }
   const cache = CacheService.getScriptCache();
   let json = cache.get('stats');
 
@@ -37,6 +48,32 @@ function doGet() {
   }
 
   return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
+}
+
+function jsonOutput(value) {
+  return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** Makes a TinyURL short link (free, no TinyURL account needed). */
+function shortenLink(url) {
+  url = String(url || '');
+  if (url.indexOf(SITE_URL) !== 0 || url.length > 8000) {
+    return { error: 'not allowed' };
+  }
+  try {
+    const response = UrlFetchApp.fetch(
+      'https://tinyurl.com/api-create.php?url=' + encodeURIComponent(url),
+      { muteHttpExceptions: true }
+    );
+    const shortUrl = response.getContentText().trim();
+    if (response.getResponseCode() === 200 && /^https:\/\/tinyurl\.com\/[A-Za-z0-9_-]+$/.test(shortUrl)) {
+      return { shortUrl: shortUrl };
+    }
+    console.error('TinyURL answered ' + response.getResponseCode() + ': ' + shortUrl.slice(0, 200));
+  } catch (error) {
+    console.error(error);
+  }
+  return { error: 'unavailable' };
 }
 
 /** Asks Google Analytics for active users now and total visitors. */
@@ -74,4 +111,9 @@ function readFirstMetric(report) {
 /** Run this once from the editor to approve access and check the numbers in the log. */
 function testStats() {
   console.log(JSON.stringify(fetchStats(), null, 2));
+}
+
+/** Run this once from the editor to approve the TinyURL request and see a short link in the log. */
+function testShorten() {
+  console.log(JSON.stringify(shortenLink(SITE_URL + '?data=test')));
 }

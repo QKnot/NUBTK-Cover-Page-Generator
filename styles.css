@@ -563,8 +563,7 @@ body {
   .container {
     padding: 0;
     margin: 0;
-    padding-bottom: 60px;
-    /* Increased bottom padding for better footer separation */
+    padding-bottom: 0;
     min-height: calc(100vh - 200px);
     /* Ensure container has minimum height */
     overflow-x: hidden;
@@ -626,50 +625,25 @@ body {
     justify-content: center;
   }
 
-  /* Scale down the A4 content on mobile */
+  /* Scale down the A4 page to the screen width. script.js sets --preview-scale
+     to fit the screen (0.45 fits every phone if the script has not run yet).
+     The negative margin removes the height the page no longer uses
+     (a transform does not change layout size), so the footer sits right under it. */
   #content {
     transform-origin: top center;
-    transform: scale(0.45);
-    margin-bottom: -120mm;
-    /* Further reduced negative margin */
-    margin-top: 20px;
-    /* Add top margin for separation */
+    transform: scale(var(--preview-scale, 0.45));
+    margin-top: 12px;
+    margin-bottom: calc((var(--preview-scale, 0.45) - 1) * 297mm);
   }
 
   .output-section {
-    margin-bottom: 50px;
-    /* Increased space between preview and footer */
-    padding-bottom: 20px;
+    margin-bottom: 0;
+    padding-bottom: 24px;
   }
 
   .site-footer {
     padding: 30px 20px;
-    /* Adjusted padding with horizontal padding */
-    margin-top: 30px;
-    /* Increased top margin */
-  }
-
-  /* Adjust scale for slightly larger mobile screens */
-  @media (min-width: 400px) {
-    #content {
-      transform: scale(0.55);
-      margin-bottom: -100mm;
-    }
-
-    .output-section {
-      margin-bottom: 60px;
-    }
-  }
-
-  @media (min-width: 500px) {
-    #content {
-      transform: scale(0.7);
-      margin-bottom: -60mm;
-    }
-
-    .output-section {
-      margin-bottom: 70px;
-    }
+    margin-top: 0;
   }
 }
 
@@ -1099,6 +1073,8 @@ body {
 
 .template-options {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
   overflow-x: auto;
   padding: 4px 2px 8px;
@@ -1165,6 +1141,7 @@ body {
 
 .accent-picker {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   transition: opacity 0.2s ease;
@@ -1344,6 +1321,12 @@ body {
   .member-row {
     grid-template-columns: 1fr 1fr auto;
   }
+
+  /* One scrollable row on phones */
+  .template-options {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
 }
 
 /* ===== Visitor counter (footer) ===== */
@@ -1368,4 +1351,287 @@ body {
   border-radius: 50%;
   background: #2ecc71;
   box-shadow: 0 0 0 3px rgba(46, 204, 113, 0.25);
+}
+
+/* ===== Department fields: type your own, or pick from the list =====
+   The text box holds what is printed. The transparent <select> sits over
+   the arrow on the right, so the browser's own list opens (native on phones). */
+.input-section .combo-field {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.input-section .combo-field .combo-input {
+  margin-bottom: 0;
+  padding-right: 60px;
+}
+
+.input-section .combo-field .combo-picker {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 48px;
+  max-width: 48px;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+/* Divider and arrow drawn under the transparent picker */
+.input-section .combo-field::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  right: 48px;
+  border-left: 1px solid #e0e0e0;
+  pointer-events: none;
+}
+
+.input-section .combo-field::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 20px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid #666;
+  border-bottom: 2px solid #666;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+.input-section .combo-field:hover::after {
+  border-color: #3498db;
+}
+
+/* Keyboard users focus the picker itself, so show the ring on the whole field */
+.input-section .combo-field:has(.combo-picker:focus-visible) .combo-input {
+  border-color: #3498db;
+  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+  background-color: white;
+}
+
+/* Custom accent: a colour wheel; once chosen, the colour sits inside the wheel */
+.accent-swatch.accent-custom {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  background: conic-gradient(#e53935, #fdd835, #43a047, #00acc1, #1e88e5, #8e24aa, #e53935);
+}
+
+.accent-swatch.accent-custom.active {
+  background:
+    radial-gradient(circle, var(--custom-accent) 0 52%, transparent 54%),
+    conic-gradient(#e53935, #fdd835, #43a047, #00acc1, #1e88e5, #8e24aa, #e53935);
+}
+
+.accent-swatch.accent-custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.accent-swatch.accent-custom:focus-within {
+  outline: 2px solid #3498db;
+  outline-offset: 2px;
+}
+
+.accent-picker.is-disabled .accent-custom input {
+  cursor: not-allowed;
+}
+
+/* Date of Performance with a Clear button */
+.input-section .date-field {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  margin-bottom: 20px;
+}
+
+.input-section .date-field input {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.clear-field-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  background: #fff;
+  color: #c0392b;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.clear-field-btn:hover:not(:disabled) {
+  background: #fff6f5;
+  border-color: #e74c3c;
+}
+
+.clear-field-btn:disabled {
+  color: #b0b8c1;
+  cursor: not-allowed;
+}
+
+/* Share window: the link itself */
+.share-link-box {
+  margin: 0 0 16px;
+}
+
+.share-link-box input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #d0d7e2;
+  border-radius: 8px;
+  background: #f7f9fc;
+  font-size: 15px;
+  color: #2c3e50;
+  text-align: center;
+}
+
+.share-link-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #7f8c8d;
+  text-align: center;
+}
+
+/* ===== Logo picker: shows the logos as pictures ===== */
+.logo-picker-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  margin-bottom: 20px;
+}
+
+.logo-picker {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.logo-picker-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 64px;
+  padding: 6px 16px 6px 12px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  background: #f9f9f9;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.logo-picker-button:hover,
+.logo-picker-button[aria-expanded="true"] {
+  border-color: #3498db;
+  background: #fff;
+}
+
+.logo-picker-button:focus-visible {
+  outline: none;
+  border-color: #3498db;
+  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+}
+
+.logo-picker-button img {
+  height: 100%;
+  max-width: calc(100% - 30px);
+  object-fit: contain;
+}
+
+.logo-picker-arrow {
+  color: #666;
+  font-size: 14px;
+  transition: transform 0.2s ease;
+}
+
+.logo-picker-button[aria-expanded="true"] .logo-picker-arrow {
+  transform: rotate(180deg);
+}
+
+.logo-picker-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #d0d7e2;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+}
+
+.logo-picker-panel[hidden] {
+  display: none;
+}
+
+.logo-picker-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 84px;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: #f6f8fb;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.logo-picker-option:hover,
+.logo-picker-option:focus-visible {
+  outline: none;
+  border-color: #9cc7ec;
+  background: #fff;
+}
+
+.logo-picker-option.selected {
+  border-color: #3498db;
+  background: #eef6fd;
+}
+
+.logo-picker-option img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+@media (max-width: 768px) {
+  .logo-picker-panel {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    max-height: 300px;
+  }
+
+  .logo-picker-option {
+    height: 70px;
+  }
 }
