@@ -7,6 +7,7 @@
     <title>NUBTK Cover Page Generator</title>
     <link rel="icon" href="image/cpg.png" type="image/png">
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="templates.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,7 +16,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
     <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script> -->
@@ -154,6 +154,16 @@
                 list="titleNameList">
             <datalist id="titleNameList"></datalist>
 
+            <details class="optional-section" id="labDetails">
+                <summary>Lab Report Details (Optional)</summary>
+                <p class="section-hint">Shown on the cover when filled. The Lab Report template always lists them.</p>
+                <label for="experimentNo">Experiment No.:</label>
+                <input type="text" id="experimentNo" class="demo-input" placeholder="Enter the experiment number."
+                    data-demo="03">
+                <label for="performanceDate">Date of Performance:</label>
+                <input type="date" id="performanceDate">
+            </details>
+
             <label for="teacherName">Teacher's Name:</label>
             <input type="text" id="teacherName" class="demo-input" placeholder="Enter the course teacher's name."
                 data-demo="Md. Apu Hosen" list="teacherNameList">
@@ -238,14 +248,26 @@
             </select>
 
             <label for="studentId">Student ID:</label>
-            <input type="text" id="studentId" class="demo-input" placeholder="Enter the student's ID."
+            <input type="text" id="studentId" class="demo-input" value="11220120819" placeholder="Enter the student's ID."
                 data-demo="11220120819" list="studentIdList">
             <datalist id="studentIdList"></datalist>
 
             <label for="studentName">Student Name:</label>
-            <input type="text" id="studentName" class="demo-input" placeholder="Enter the student's name."
+            <input type="text" id="studentName" class="demo-input" value="Rahul Kumar Ghosh" placeholder="Enter the student's name."
                 data-demo="Rahul Kumar Ghosh" list="studentNameList">
             <datalist id="studentNameList"></datalist>
+
+            <div class="optional-section group-members" id="groupMembersSection">
+                <div class="group-members-header">
+                    <label>Group Members (Optional):</label>
+                    <button type="button" id="addMemberBtn" class="add-member-btn">
+                        <i class="fas fa-user-plus"></i> Add Member
+                    </button>
+                </div>
+                <p class="section-hint">For group work, add the other members. Typing a known Student ID fills in
+                    the name.</p>
+                <div id="groupMembersList"></div>
+            </div>
 
             <label for="section">Semester and Section:</label>
             <input type="text" id="section" class="demo-input" placeholder="Enter the student's semester and section."
@@ -258,8 +280,21 @@
             <input type="date" id="submissionDate">
         </div>
         <div id="outputSection" class="output-section hidden">
+            <div class="template-bar">
+                <div class="template-bar-header">
+                    <span class="template-bar-title"><i class="fas fa-swatchbook"></i> Choose a Template</span>
+                    <div id="accentPicker" class="accent-picker" role="radiogroup" aria-label="Accent colour">
+                        <span class="accent-picker-label">Accent</span>
+                    </div>
+                </div>
+                <div id="templateOptions" class="template-options" role="radiogroup" aria-label="Cover page template">
+                </div>
+            </div>
             <div class="button-container">
                 <button id="download" class="interactive-button"><i class="fas fa-file-pdf"></i> Download PDF</button>
+                <button id="downloadDocx" class="interactive-button btn-docx"><i class="fas fa-file-word"></i> Download
+                    DOCX</button>
+                <button id="printCover" class="interactive-button btn-print"><i class="fas fa-print"></i> Print</button>
 
                 <button id="shareButton" class="interactive-button"><i class="fas fa-share-alt"></i> Share</button>
                 <a href="https://youtu.be/yFEM2w-ucC8" target="_blank" rel="noopener noreferrer"
@@ -269,37 +304,12 @@
                     Guide</a>
                 <button id="scanQRCode" class="interactive-button"><i class="fas fa-qrcode"></i> Scan QR Code</button>
             </div>
-            <div id="content">
-                <div id="logoContainer" class="logo-container">
-                </div>
-                <h1><span style="font-weight: 700;">Northern University of Business & Technology Khulna</span></h1>
-                <h2 id="departmentText"><span style="font-weight: 700;"></span></h2>
-                <p class="course-info"><strong>Course Code: </strong><span id="courseCodeText"></span></p>
-                <p class="course-info"><strong>Course Title: </strong><span id="courseTitleText"></span></p>
-                <h2 id="coverTypeText"><span style="font-weight: 700;"></span></h2>
-                <p class="center-text"><span id="titleNameText"></span></p>
-                <table class="submission-table">
-                    <tr>
-                        <th>Submitted To</th>
-                        <th>Submitted By</th>
-                    </tr>
-                    <tr>
-                        <td>
-                            <p><span id="teacherNameText"></span></p>
-                            <p><span id="teacherDesignationText"></span></p>
-                            <p>Department of <span id="departmentAbbreviationText"></span></p>
-                            <p>Northern University of Business & Technology Khulna.</p>
-                        </td>
-                        <td>
-                            <p>Name: <span id="studentNameText"></span></p>
-                            <p>Student ID: <span id="studentIdText"></span></p>
-                            <p>Section: <span id="sectionText"></span></p>
-                            <p>Northern University of Business & Technology Khulna.</p>
-                        </td>
-                    </tr>
-                </table>
-                <p class="center-text"><strong>Date of Submission:</strong> <span id="submissionDateText"></span></p>
+            <div id="previewWarning" class="preview-warning hidden" role="status">
+                <i class="fas fa-triangle-exclamation"></i>
+                <span>The content is too long to fit on one page. Shorten the title or remove some group members.</span>
             </div>
+            <!-- Rendered by templates.js; see renderCover() in script.js -->
+            <div id="content" class="cover-page tpl-classic"></div>
         </div>
     </div>
     <div id="shareModal" class="modal">
@@ -361,6 +371,7 @@
     <footer class="site-footer">
         <div class="footer-content">
             <p>&copy; 2024 Northern University of Business & Technology Khulna Cover Page Generator</p>
+            <p id="visitorStats" class="visitor-stats hidden" aria-live="polite"></p>
             <nav class="footer-nav">
                 <a href="https://github.com/QKnot/Cover-Page-Generator.git" target="_blank" rel="noopener noreferrer"
                     class="footer-icon">
@@ -371,6 +382,8 @@
         </div>
     </footer>
     <div id="notification" class="notification"></div>
+    <script src="templates.js"></script>
+    <script src="docx-export.js"></script>
     <script src="script.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
 </body>

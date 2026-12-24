@@ -1,0 +1,618 @@
+/*
+ * Cover page template styles.
+ *
+ * `.cover-page` is the A4 page box: the live preview (#content) and the
+ * template thumbnails both use it. Each template is scoped by `tpl-<id>`.
+ * Avoid CSS that html2canvas (PDF export) cannot draw: color-mix(), oklch(),
+ * filters and blend modes. Plain hex/rgba colours, borders and backgrounds are safe.
+ */
+
+.cover-page {
+  width: 210mm;
+  height: 297mm;
+  padding: 20mm;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: normal;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  color: #333;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ---- Logo (shared) ---- */
+.cover-page .logo-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.cover-page .logo {
+  width: calc(var(--logo-w, 250px) * var(--logo-scale, 1));
+  height: calc(var(--logo-h, 250px) * var(--logo-scale, 1));
+  margin: 0 auto 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.cover-page .logo img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* ===== Classic (the original layout, kept pixel-identical) ===== */
+.tpl-classic h1,
+.tpl-classic h2 {
+  text-align: center;
+  margin: 5px 0;
+}
+
+.tpl-classic h1 {
+  font-size: 22px;
+}
+
+.tpl-classic h2 {
+  font-size: 18px;
+}
+
+.tpl-classic .course-info {
+  margin: 5px 0;
+  text-align: center;
+}
+
+.tpl-classic .center-text {
+  text-align: center;
+  margin: 10px 0;
+}
+
+.tpl-classic .submission-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 30px;
+  margin-bottom: 200px;
+}
+
+.tpl-classic .submission-table th,
+.tpl-classic .submission-table td {
+  border: 1px solid #000;
+  padding: 8px;
+  width: 50%;
+}
+
+.tpl-classic .submission-table th {
+  background-color: #f2f2f2;
+  text-align: center;
+}
+
+.tpl-classic .submission-table td {
+  vertical-align: middle;
+  text-align: left;
+}
+
+.tpl-classic .submission-table td p {
+  margin: 0 0 5px 0;
+}
+
+.tpl-classic .submission-table td p:last-child {
+  margin-bottom: 0;
+}
+
+/* ===== Formal: double border and signature lines ===== */
+.tpl-formal {
+  padding: 17mm 19mm 14mm;
+  color: #222;
+}
+
+.tpl-formal .cv-frame {
+  position: absolute;
+  top: 9mm;
+  right: 9mm;
+  bottom: 9mm;
+  left: 9mm;
+  border: 3px solid var(--accent);
+  padding: 3px;
+}
+
+.tpl-formal .cv-frame-inner {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--accent);
+}
+
+.tpl-formal .cv-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+
+.tpl-formal .logo {
+  margin-bottom: 10px;
+}
+
+.tpl-formal .logo-container {
+  margin-bottom: 6px;
+}
+
+.tpl-formal .cv-uni {
+  font-size: 22px;
+  font-weight: 700;
+  color: #111;
+  margin-bottom: 22px;
+}
+
+.tpl-formal .cv-dept {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111;
+  margin-bottom: 8px;
+}
+
+.tpl-formal .cv-course {
+  font-size: 16px;
+  margin: 3px 0;
+}
+
+.tpl-formal .cv-code {
+  font-size: 18px;
+}
+
+.tpl-formal .cv-type {
+  align-self: center;
+  margin: 34px 0 8px;
+  padding: 6px 30px;
+  border-top: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  color: var(--accent);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.tpl-formal .cv-title {
+  font-size: 16px;
+  margin: 12px 24px 0;
+}
+
+.tpl-formal .cv-lab {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  font-size: 15px;
+  margin-top: 10px;
+}
+
+.tpl-formal .cv-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 34px;
+  text-align: left;
+}
+
+.tpl-formal .cv-table th {
+  padding: 10px;
+  border: 1px solid #222;
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: 18px;
+  text-align: center;
+}
+
+.tpl-formal .cv-table td {
+  width: 50%;
+  padding: 12px 14px;
+  border: 1px solid #222;
+  vertical-align: top;
+  font-size: 15.5px;
+}
+
+.tpl-formal .cv-table td p {
+  margin: 0 0 5px;
+}
+
+.tpl-formal .cv-table td p:last-child {
+  margin-bottom: 0;
+}
+
+.tpl-formal .cv-date {
+  margin-top: 28px;
+  font-size: 16px;
+}
+
+.tpl-formal .cv-sign {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.tpl-formal .cv-sign-box {
+  width: 40%;
+  text-align: center;
+}
+
+.tpl-formal .cv-sign-line {
+  display: block;
+  border-top: 1px solid #333;
+  margin-bottom: 6px;
+}
+
+/* ===== Modern: colour banner and info cards ===== */
+.tpl-modern {
+  padding: 12mm 15mm;
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+  color: #2b2f36;
+}
+
+.tpl-modern .cv-band {
+  background: var(--accent);
+  color: #fff;
+  padding: 22px 28px;
+  text-align: center;
+}
+
+.tpl-modern .cv-uni {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+  margin-bottom: 6px;
+}
+
+.tpl-modern .cv-dept {
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.tpl-modern .cv-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 6px 0;
+  text-align: center;
+}
+
+.tpl-modern .logo-container,
+.tpl-modern .logo {
+  margin-bottom: 0;
+}
+
+.tpl-modern .logo {
+  --logo-scale: 0.72;
+}
+
+.tpl-modern .cv-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.tpl-modern .cv-type {
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  line-height: 1.1;
+  color: var(--accent);
+}
+
+.tpl-modern .cv-rule {
+  width: 64px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.tpl-modern .cv-title {
+  max-width: 85%;
+  font-size: 17px;
+  line-height: 1.45;
+  color: #444;
+}
+
+.tpl-modern .cv-facts,
+.tpl-modern .cv-people {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+}
+
+.tpl-modern .cv-facts {
+  gap: 12px;
+}
+
+.tpl-modern .cv-people {
+  gap: 16px;
+}
+
+.tpl-modern .cv-fact {
+  background: var(--accent-tint);
+  border-radius: 8px;
+  padding: 12px 16px;
+  text-align: left;
+}
+
+.tpl-modern .cv-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+
+.tpl-modern .cv-value {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1d2129;
+}
+
+.tpl-modern .cv-card {
+  text-align: left;
+  border-left: 4px solid var(--accent);
+  background: #f7f8fa;
+  border-radius: 0 8px 8px 0;
+  padding: 14px 18px;
+}
+
+.tpl-modern .cv-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1d2129;
+  margin-bottom: 4px;
+}
+
+.tpl-modern .cv-line {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #3a3f47;
+}
+
+.tpl-modern .cv-muted {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #7a808a;
+}
+
+.tpl-modern .cv-footer {
+  background: var(--accent);
+  color: #fff;
+  text-align: center;
+  padding: 11px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+/* ===== Minimal: left-aligned editorial layout ===== */
+.tpl-minimal {
+  padding: 24mm 24mm 20mm;
+  font-family: Georgia, 'Times New Roman', serif;
+  color: #222;
+}
+
+.tpl-minimal .logo-container {
+  justify-content: flex-start;
+  margin-bottom: 14px;
+}
+
+.tpl-minimal .logo {
+  --logo-scale: 0.5;
+  margin: 0;
+  justify-content: flex-start;
+}
+
+.tpl-minimal .cv-uni,
+.tpl-minimal .cv-type,
+.tpl-minimal .cv-label {
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+  text-transform: uppercase;
+}
+
+.tpl-minimal .cv-uni {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2.4px;
+  color: #666;
+}
+
+.tpl-minimal .cv-dept {
+  font-size: 16px;
+  color: #333;
+  margin-top: 6px;
+}
+
+.tpl-minimal .cv-main {
+  margin-top: auto;
+  border-left: 4px solid var(--accent);
+  padding: 6px 0 6px 26px;
+}
+
+.tpl-minimal .cv-type {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--accent);
+}
+
+.tpl-minimal .cv-headline {
+  margin: 12px 0 14px;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #111;
+}
+
+.tpl-minimal .cv-course {
+  margin-top: 4px;
+  font-size: 16px;
+  color: #555;
+}
+
+.tpl-minimal .cv-details {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+  padding-top: 22px;
+  border-top: 1px solid #d9d9d9;
+}
+
+.tpl-minimal .cv-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.tpl-minimal .cv-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111;
+  margin-bottom: 4px;
+}
+
+.tpl-minimal .cv-line {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #444;
+}
+
+.tpl-minimal .cv-date {
+  margin-top: 22px;
+  font-size: 14.5px;
+  color: #444;
+}
+
+.tpl-minimal .cv-date .cv-label {
+  display: inline;
+  margin-right: 10px;
+}
+
+/* ===== Lab Report: experiment table and marks box ===== */
+.tpl-lab {
+  padding: 16mm 18mm 15mm;
+  text-align: center;
+  color: #222;
+}
+
+.tpl-lab .logo {
+  --logo-scale: 0.66;
+  margin-bottom: 6px;
+}
+
+.tpl-lab .logo-container {
+  margin-bottom: 6px;
+}
+
+.tpl-lab .cv-uni {
+  font-size: 22px;
+  font-weight: 700;
+  color: #111;
+  margin-bottom: 6px;
+}
+
+.tpl-lab .cv-dept {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.tpl-lab .cv-type {
+  align-self: center;
+  margin: 18px 0 16px;
+  padding: 8px 34px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.tpl-lab table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.tpl-lab th,
+.tpl-lab td {
+  border: 1px solid #333;
+}
+
+.tpl-lab .cv-info th,
+.tpl-lab .cv-info td {
+  padding: 7px 12px;
+  font-size: 15.5px;
+}
+
+.tpl-lab .cv-info th {
+  width: 34%;
+  background: var(--accent-tint);
+  color: #1d1d1d;
+}
+
+.tpl-lab .cv-table {
+  margin-top: 18px;
+}
+
+.tpl-lab .cv-table th,
+.tpl-lab .cv-eval th {
+  padding: 8px;
+  background: var(--accent-tint);
+  color: var(--accent);
+  text-align: center;
+}
+
+.tpl-lab .cv-table th {
+  font-size: 17px;
+}
+
+.tpl-lab .cv-table td {
+  width: 50%;
+  padding: 10px 12px;
+  vertical-align: top;
+  font-size: 15.5px;
+}
+
+.tpl-lab .cv-table td p {
+  margin: 0 0 4px;
+}
+
+.tpl-lab .cv-table td p:last-child {
+  margin-bottom: 0;
+}
+
+.tpl-lab .cv-eval {
+  margin-top: auto;
+}
+
+.tpl-lab .cv-eval th {
+  width: 33.33%;
+  font-size: 14px;
+}
+
+.tpl-lab .cv-eval td {
+  height: 24mm;
+}

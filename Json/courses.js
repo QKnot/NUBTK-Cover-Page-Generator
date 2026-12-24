@@ -65,6 +65,14 @@ const coursesData = [
                 "title": "Object - Oriented Programming II Lab"
             },
             {
+                "code": "CSE 2201",
+                "title": "Linear Programming And Combinatorial Optimization"
+            },
+            {
+                "code": "CSE 2202",
+                "title": "Linear Programming And Combinatorial Optimization Labs"
+            },
+            {
                 "code": "CSE 2209",
                 "title": "Information System and Design"
             },
@@ -162,7 +170,7 @@ const coursesData = [
             },
             {
                 "code": "CSE 4100",
-                "title": "Field Work/Industrial Training"
+                "title": "Field Work / Industrial Training"
             },
             {
                 "code": "CSE 4101",
@@ -199,6 +207,18 @@ const coursesData = [
             {
                 "code": "CSE 4112",
                 "title": "Artificial Intelligence and Expert Systems Lab"
+            },
+            {
+                "code": "CSE 4113",
+                "title": "Introduction to Data Science"
+            },
+            {
+                "code": "CSE 4114",
+                "title": "Introduction to Data Science Lab"
+            },
+            {
+                "code": "CSE 4199",
+                "title": "Project / Thesis Proposal"
             },
             {
                 "code": "CSE 4200",
@@ -322,7 +342,7 @@ const coursesData = [
             },
             {
                 "code": "PHY 1101",
-                "title": "Physics I : Heat and Thermodynamics, Properties of Matters, Waves"
+                "title": "Physics I : Heat and Thermodynamics, Properties of Matters, Waves and Oscillations"
             },
             {
                 "code": "PHY 1201",

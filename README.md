@@ -8,10 +8,26 @@ The Cover-Page-Generator is an open-source project designed to streamline the cr
 - `Select Logos`: You can select different types of logos for your cover page. `Note`: If you don't select any logo, the first logo will be used by default.
 - `Cover page name`: You can customize the cover page PDF name using this section. `Note`: If you don't fill in this section, the student's name will be used automatically.
 - `Teacher's Department (Optional)`: If you don't select the teacher's department, it will automatically use the abbreviation of the `Department of` input or the student's department.
+- `Lab Report Details (Optional)`: `Experiment No.` and `Date of Performance`. They appear on the cover when filled; the `Lab Report` template always lists them.
+- `Group Members (Optional)`: For group work, click `Add Member` to add up to 5 more students. Typing a known Student ID fills in the name.
 
 ##### Other Input Sections 
-`Department of, Course Title, Course Code, Type of Cover Page, Title, Teacher's Name, Teacher's Designation, Student Name, Student ID, Semester and Section, Session, Date of Submission` should be filled.  
-`Note`: If you don't fill in the input section, it will show a notification.
+`Department of, Course Title, Course Code, Type of Cover Page, Title, Teacher's Name, Teacher's Designation, Student Name, Student ID, Semester and Section, Date of Submission` should be filled.  
+`Note`: If a required field is empty when you download, the generator tells you which fields are missing and highlights them.
+
+## Templates
+-----------
+Choose a design above the preview. Each thumbnail is a live preview of your own data.
+
+| Template | Best for |
+|----------|----------|
+| `Classic` | The original NUBTK layout (default). |
+| `Formal` | A double page border with `Remarks` and `Teacher's Signature` lines. |
+| `Modern` | A colour banner with information cards. |
+| `Minimal` | A clean, left-aligned layout that puts the title first. |
+| `Lab Report` | An experiment details table and a `Marks Obtained / Remarks / Teacher's Signature` box. |
+
+Every template except `Classic` can use an `Accent` colour (Navy, Maroon, Forest, Teal, Purple or Charcoal). Your template and colour are remembered for next time and are included in share links and saved cover pages.
 
 ## Preview the Cover Page 
 -------------------------
@@ -20,7 +36,9 @@ Every update in the input section updates the preview section. Before downloadin
 ## Button Feature's
 -------------------------
 
-- With the `Download` button, you can download the PDF. `Note`: All required fields must be filled.
+- With the `Download PDF` button, you can download the PDF. `Note`: All required fields must be filled.
+- With the `Download DOCX` button, you can download an editable Word file of the selected template. Open it in Microsoft Word, Google Docs or LibreOffice to make changes.
+- With the `Print` button, you can print the cover page or choose `Save as PDF` in the print dialog. This gives a PDF with sharp, selectable text.
 - With the `Share` button, you can share the current cover page data using a link.
 
     - Using the `Copy Link` button, you can copy the link to your current cover page data. You can share this link with others, and it will provide the exact same cover page.
@@ -39,7 +57,13 @@ If it's overwhelming to fill in all the input sections, you can enter your commo
 ## Additional Information
 -------------------------
 
-For more details on how to set up and customize the Cover-Page-Generator project, please refer to the project's source code. This is an open-source project, so you are encouraged to share ideas and code with others to enhance its development. 
+For more details on how to set up and customize the Cover-Page-Generator project, please refer to the project's source code:
+
+- `templates.js` and `templates.css`: the cover page templates (preview, PDF and print).
+- `docx-export.js`: the Word (.docx) version of each template.
+- `script.js`: the form, autofill, sharing and saving.
+
+To add a template, add an entry to `templates.js` with its styles in `templates.css`, and a builder with the same id in `docx-export.js`. This is an open-source project, so you are encouraged to share ideas and code with others to enhance its development. 
 
 ## Contribute
 --------------

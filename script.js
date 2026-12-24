@@ -46,35 +46,9 @@ function loadStudentData() {
     }
 }
 
-// Logo selection persistence functions
-function saveLogoSelection() {
-    const logoSelect = document.getElementById('logoSelect');
-    if (logoSelect) {
-        try {
-            localStorage.setItem('nubtk_logo_selection', logoSelect.value);
-            console.log('Logo selection saved to localStorage:', logoSelect.value);
-        } catch (error) {
-            console.error('Error saving logo selection:', error);
-        }
-    }
-}
-
-function loadLogoSelection() {
-    try {
-        const savedLogo = localStorage.getItem('nubtk_logo_selection');
-        if (savedLogo) {
-            const logoSelect = document.getElementById('logoSelect');
-            if (logoSelect) {
-                logoSelect.value = savedLogo;
-                // Trigger the change event to update the preview
-                logoSelect.dispatchEvent(new Event('change'));
-                console.log('Logo selection loaded from localStorage:', savedLogo);
-            }
-        }
-    } catch (error) {
-        console.error('Error loading logo selection:', error);
-    }
-}
+// Course code and title fill each other in. The lock stops the two listeners
+// from re-triggering each other forever (each fill dispatches an input event).
+let isCourseAutofilling = false;
 
 // Auto-fill course title based on course code
 function setupCourseCodeAutofill() {
@@ -84,6 +58,7 @@ function setupCourseCodeAutofill() {
     console.log('Setting up course code autofill. coursesData:', coursesData ? 'loaded' : 'undefined');
 
     courseCodeInput.addEventListener('input', () => {
+        if (isCourseAutofilling) return;
         const courseCode = courseCodeInput.value.trim().toUpperCase();
         console.log('Course code input:', courseCode);
 
@@ -103,8 +78,10 @@ function setupCourseCodeAutofill() {
 
             console.log('Found course:', foundCourse);
             if (foundCourse) {
+                isCourseAutofilling = true;
                 courseTitleInput.value = foundCourse.title;
                 courseTitleInput.dispatchEvent(new Event('input'));
+                isCourseAutofilling = false;
             }
         }
     });
@@ -118,6 +95,7 @@ function setupCourseTitleAutofill() {
     console.log('Setting up course title autofill. coursesData:', coursesData ? 'loaded' : 'undefined');
 
     courseTitleInput.addEventListener('input', () => {
+        if (isCourseAutofilling) return;
         const courseTitle = courseTitleInput.value.trim();
         console.log('Course title input:', courseTitle);
 
@@ -137,8 +115,10 @@ function setupCourseTitleAutofill() {
 
             console.log('Found course by title:', foundCourse);
             if (foundCourse) {
+                isCourseAutofilling = true;
                 courseCodeInput.value = foundCourse.code;
                 courseCodeInput.dispatchEvent(new Event('input'));
+                isCourseAutofilling = false;
             }
         }
     });
@@ -554,166 +534,451 @@ function setupDepartmentFilter() {
 }
 
 
-function addInputListeners() {
+// ===== Cover page data and rendering =====
 
-    const inputs = document.querySelectorAll('input, select');
-    inputs.forEach(input => {
-        input.addEventListener('input', updateContent);
-    });
-}
+const UNIVERSITY_NAME = 'Northern University of Business & Technology Khulna';
 
-function updateContent() {
-    const fields = [
-        'courseTitle', 'courseCode', 'submissionDate',
-        'teacherName', 'studentName', 'studentId', 'section'
-    ];
+// These logos already contain the university name, so the heading is hidden.
+const LOGOS_WITH_UNIVERSITY_NAME = [
+    'image/Nubtklogo5xx.png', 'image/Nubtklogo6xx.png', 'image/Nubtklogo7xx.png', 'image/Nubtklogo8xx.png'
+];
 
-    fields.forEach(field => {
-        const value = document.getElementById(field).value;
-        document.getElementById(field + 'Text').textContent = value;
-    });
+const DEPARTMENT_ABBREVIATIONS = {
+    computer_science: 'CSE',
+    civil_engineering: 'CE',
+    electrical_engineering: 'EEE',
+    architecture: 'Arch',
+    business_administration: 'BBA',
+    economics: 'ECO',
+    bangla: 'BNG',
+    english: 'ELL',
+    journalism: 'JMC',
+    law: 'Law'
+};
 
-    // Handle title name separately - make only "Title:" bold
-    const titleName = document.getElementById('titleName').value;
-    document.getElementById('titleNameText').innerHTML = titleName ? '<strong>Title:</strong> ' + titleName : '';
+// Form fields saved in share links and saved cover pages, in form order.
+const FORM_FIELDS = [
+    'logoSelect', 'coverpagename', 'department',
+    'courseTitle', 'courseCode', 'coverType', 'titleName', 'experimentNo', 'performanceDate',
+    'teacherName', 'teacherDesignation', 'teacherDepartment',
+    'studentId', 'studentName', 'section', 'submissionDate'
+];
 
-    const submissionDate = document.getElementById('submissionDate').value;
-    const formattedDate = submissionDate ? formatDate(submissionDate) : '';
-    document.getElementById('submissionDateText').textContent = formattedDate;
+const REQUIRED_FIELDS = [
+    ['department', 'Department'],
+    ['courseTitle', 'Course Title'],
+    ['courseCode', 'Course Code'],
+    ['coverType', 'Type of Cover Page'],
+    ['teacherName', "Teacher's Name"],
+    ['teacherDesignation', "Teacher's Designation"],
+    ['studentId', 'Student ID'],
+    ['studentName', 'Student Name'],
+    ['section', 'Semester and Section'],
+    ['submissionDate', 'Date of Submission']
+];
 
-    const coverType = document.getElementById('coverType').value;
-    document.getElementById('coverTypeText').textContent = coverType;
+const MAX_GROUP_MEMBERS = 5; // in addition to the main student
+const TEMPLATE_KEY = 'nubtk_template';
+const ACCENT_KEY = 'nubtk_accent';
 
-    const teacherDesignation = document.getElementById('teacherDesignation').value;
-    // Add comma after designation if it exists
-    document.getElementById('teacherDesignationText').textContent = teacherDesignation ? teacherDesignation + ',' : '';
+let currentTemplateId = CoverTemplates.defaultId;
+let currentAccent = CoverTemplates.defaultAccent;
 
-    const departmentSelect = document.getElementById('department');
-    const selectedDepartment = departmentSelect.options[departmentSelect.selectedIndex].text;
-    document.querySelector('#departmentText span').textContent = 'Department of ' + selectedDepartment;
-    const departmentAbbreviations = {
-        computer_science: "CSE",
-        civil_engineering: "CE",
-        electrical_engineering: "EEE",
-        architecture: "Arch",
-        business_administration: "BBA",
-        economics: "ECO",
-        bangla: "BNG",
-        english: "ELL",
-        journalism: "JMC",
-        law: "Law"
-    };
-
-    const teacherDepartmentSelect = document.getElementById('teacherDepartment');
-    // const departmentAbbreviation = departmentAbbreviations[departmentSelect.value] || departmentAbbreviations[teacherDepartmentSelect.value] || "N/A";
-    let departmentAbbreviation;
-    if (teacherDepartmentSelect.value !== "") {
-        departmentAbbreviation = departmentAbbreviations[teacherDepartmentSelect.value];
-    } else if (departmentSelect.value !== "") {
-        departmentAbbreviation = departmentAbbreviations[departmentSelect.value];
-    } else {
-        departmentAbbreviation = "N/A";
-    }
-    document.getElementById('departmentAbbreviationText').textContent = departmentAbbreviation;
+function getValue(id) {
+    const el = document.getElementById(id);
+    return el ? el.value.trim() : '';
 }
 
 function formatDate(inputDate) {
-    const date = new Date(inputDate);
-    const day = date.getDate().toString().padStart(2, '0');
-    const month = (date.getMonth() + 1).toString().padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}/${month}/${year}`;
+    // Read the yyyy-mm-dd parts directly: new Date('yyyy-mm-dd') is parsed
+    // as UTC and shows the previous day in timezones west of UTC.
+    const [year, month, day] = String(inputDate || '').split('-');
+    if (!year || !month || !day) return '';
+    return `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
 }
 
+function getSelectedLogoOptions() {
+    const logoSelect = document.getElementById('logoSelect');
+    const selected = Array.from(logoSelect.selectedOptions);
+    return selected.length ? selected : [logoSelect.options[0]];
+}
 
-function areAllFieldsFilled() {
-    const requiredFields = [
-        'courseTitle', 'courseCode', 'coverType', 'submissionDate',
-        'teacherName', 'teacherDesignation', 'studentName', 'studentId', 'section'
+function getCoverData() {
+    const departmentSelect = document.getElementById('department');
+    const department = departmentSelect.value;
+    const teacherDepartment = getValue('teacherDepartment');
+    const logos = getSelectedLogoOptions().map(option => ({
+        src: option.value,
+        alt: option.text.trim(),
+        width: Number(option.dataset.width) || 250,
+        height: Number(option.dataset.height) || 250
+    }));
+    const students = [
+        { name: getValue('studentName'), id: getValue('studentId') },
+        ...getGroupMembers()
     ];
 
-    for (let field of requiredFields) {
-        const value = document.getElementById(field).value.trim();
-        if (!value) {
-            return false;
-        }
-    }
-
-    const departmentValue = document.getElementById('department').value;
-    if (departmentValue === "") {
-        return false;
-    }
-
-    return true;
+    return {
+        university: UNIVERSITY_NAME,
+        showUniversity: !logos.some(logo => LOGOS_WITH_UNIVERSITY_NAME.includes(logo.src.replace(/^\.\//, ''))),
+        logos,
+        department: department ? departmentSelect.options[departmentSelect.selectedIndex].text : '',
+        departmentAbbr: DEPARTMENT_ABBREVIATIONS[department] || '',
+        courseCode: getValue('courseCode'),
+        courseTitle: getValue('courseTitle'),
+        coverType: getValue('coverType'),
+        title: getValue('titleName'),
+        experimentNo: getValue('experimentNo'),
+        performanceDate: formatDate(getValue('performanceDate')),
+        submissionDate: formatDate(getValue('submissionDate')),
+        teacher: {
+            name: getValue('teacherName'),
+            designation: getValue('teacherDesignation'),
+            department: DEPARTMENT_ABBREVIATIONS[teacherDepartment] || DEPARTMENT_ABBREVIATIONS[department] || 'N/A'
+        },
+        students,
+        isGroup: students.length > 1,
+        section: getValue('section'),
+        accent: CoverTemplates.makeAccent(currentAccent)
+    };
 }
 
+// Re-render the preview. Called on every form change.
+function updateContent() {
+    const content = document.getElementById('content');
+    if (!content) return;
+    CoverTemplates.render(content, currentTemplateId, getCoverData());
 
-document.getElementById('download').addEventListener('click', () => {
-    if (!areAllFieldsFilled()) {
-        showNotification('Please fill in all input fields before downloading the PDF.');
-        return;
+    // The preview is exactly what gets exported, so warn when it overflows the page.
+    const overflowing = content.clientHeight > 0 && content.scrollHeight > content.clientHeight + 2;
+    document.getElementById('previewWarning').classList.toggle('hidden', !overflowing);
+
+    scheduleThumbnailRender();
+}
+
+function onFieldChange(event) {
+    event.target.classList.remove('field-error');
+    updateContent();
+}
+
+function addInputListeners() {
+    document.querySelectorAll('#inputSection input, #inputSection select').forEach(input => {
+        input.addEventListener('input', onFieldChange);
+        input.addEventListener('change', onFieldChange);
+    });
+}
+
+// ===== Template and accent picker =====
+
+let thumbnailTimer = null;
+
+function scheduleThumbnailRender() {
+    clearTimeout(thumbnailTimer);
+    thumbnailTimer = setTimeout(renderTemplateThumbnails, 150);
+}
+
+// Thumbnails are live renders of each template with the current data.
+function renderTemplateThumbnails() {
+    const data = getCoverData();
+    document.querySelectorAll('.template-card').forEach(card => {
+        CoverTemplates.render(card.querySelector('.cover-page'), card.dataset.template, data);
+    });
+}
+
+function setupTemplatePicker() {
+    const options = document.getElementById('templateOptions');
+    CoverTemplates.list.forEach(template => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'template-card';
+        card.dataset.template = template.id;
+        card.title = template.description;
+        card.setAttribute('role', 'radio');
+        card.innerHTML = `<div class="template-thumb"><div class="cover-page"></div></div>` +
+            `<span class="template-card-name">${CoverTemplates.escapeHtml(template.name)}</span>`;
+        card.addEventListener('click', () => selectTemplate(template.id));
+        options.appendChild(card);
+    });
+
+    const picker = document.getElementById('accentPicker');
+    CoverTemplates.accents.forEach(accent => {
+        const swatch = document.createElement('button');
+        swatch.type = 'button';
+        swatch.className = 'accent-swatch';
+        swatch.dataset.accent = accent.hex;
+        swatch.style.backgroundColor = accent.hex;
+        swatch.title = accent.name;
+        swatch.setAttribute('role', 'radio');
+        swatch.setAttribute('aria-label', accent.name);
+        swatch.addEventListener('click', () => selectAccent(accent.hex));
+        picker.appendChild(swatch);
+    });
+
+    try {
+        currentTemplateId = CoverTemplates.get(localStorage.getItem(TEMPLATE_KEY)).id;
+        currentAccent = CoverTemplates.normalizeHex(localStorage.getItem(ACCENT_KEY));
+    } catch (error) {
+        console.error('Error loading template preference:', error);
     }
+    syncTemplatePicker();
+}
 
-    // Save student data to localStorage before attempting PDF generation
-    // This ensures data is saved even if PDF generation fails
+function syncTemplatePicker() {
+    const template = CoverTemplates.get(currentTemplateId);
+    document.querySelectorAll('.template-card').forEach(card => {
+        const active = card.dataset.template === template.id;
+        card.classList.toggle('active', active);
+        card.setAttribute('aria-checked', String(active));
+    });
+    document.querySelectorAll('.accent-swatch').forEach(swatch => {
+        const active = swatch.dataset.accent === currentAccent;
+        swatch.classList.toggle('active', active);
+        swatch.setAttribute('aria-checked', String(active));
+        swatch.disabled = !template.usesAccent;
+    });
+    const picker = document.getElementById('accentPicker');
+    picker.classList.toggle('is-disabled', !template.usesAccent);
+    picker.title = template.usesAccent ? 'Accent colour' : `The ${template.name} template is black and white`;
+    revealActiveTemplate();
+}
+
+// On narrow screens the cards scroll sideways: keep the active one in view.
+function revealActiveTemplate() {
+    const options = document.getElementById('templateOptions');
+    const card = options.querySelector('.template-card.active');
+    if (!card) return;
+    const box = options.getBoundingClientRect();
+    const rect = card.getBoundingClientRect();
+    if (rect.left < box.left || rect.right > box.right) {
+        options.scrollLeft += rect.left - box.left - 8;
+    }
+}
+
+function selectTemplate(id) {
+    currentTemplateId = CoverTemplates.get(id).id;
+    try {
+        localStorage.setItem(TEMPLATE_KEY, currentTemplateId);
+    } catch (error) {
+        console.error('Error saving template preference:', error);
+    }
+    if (currentTemplateId === 'lab') {
+        document.getElementById('labDetails').open = true;
+    }
+    syncTemplatePicker();
+    updateContent();
+}
+
+function selectAccent(hex) {
+    currentAccent = CoverTemplates.normalizeHex(hex);
+    try {
+        localStorage.setItem(ACCENT_KEY, currentAccent);
+    } catch (error) {
+        console.error('Error saving accent preference:', error);
+    }
+    syncTemplatePicker();
+    updateContent();
+}
+
+// ===== Group members =====
+
+function findStudentById(studentId) {
+    if (!studentId || !studentsData || !Array.isArray(studentsData.students)) return null;
+    return studentsData.students.find(s => s.studentId === studentId) || null;
+}
+
+function getGroupMembers() {
+    return Array.from(document.querySelectorAll('#groupMembersList .member-row'))
+        .map(row => ({
+            id: row.querySelector('.member-id').value.trim(),
+            name: row.querySelector('.member-name').value.trim()
+        }))
+        .filter(member => member.id || member.name);
+}
+
+function updateAddMemberButton() {
+    const count = document.querySelectorAll('#groupMembersList .member-row').length;
+    const button = document.getElementById('addMemberBtn');
+    button.disabled = count >= MAX_GROUP_MEMBERS;
+    button.title = button.disabled ? `Up to ${MAX_GROUP_MEMBERS} extra members fit on one page` : 'Add a group member';
+}
+
+function addMemberRow(member = {}, { focus = false } = {}) {
+    const list = document.getElementById('groupMembersList');
+    if (list.children.length >= MAX_GROUP_MEMBERS) return;
+
+    const row = document.createElement('div');
+    row.className = 'member-row';
+    row.innerHTML = `
+        <input type="text" class="member-id" placeholder="Student ID" list="studentIdList" aria-label="Group member student ID">
+        <input type="text" class="member-name" placeholder="Student name" list="studentNameList" aria-label="Group member name">
+        <button type="button" class="remove-member-btn" title="Remove member" aria-label="Remove member">&times;</button>`;
+    const idInput = row.querySelector('.member-id');
+    const nameInput = row.querySelector('.member-name');
+    idInput.value = member.id || '';
+    nameInput.value = member.name || '';
+
+    idInput.addEventListener('input', () => {
+        const student = findStudentById(idInput.value.trim());
+        if (student) nameInput.value = student.name;
+        updateContent();
+    });
+    nameInput.addEventListener('input', updateContent);
+    row.querySelector('.remove-member-btn').addEventListener('click', () => {
+        row.remove();
+        updateAddMemberButton();
+        updateContent();
+    });
+
+    list.appendChild(row);
+    updateAddMemberButton();
+    if (focus) idInput.focus();
+}
+
+function setGroupMembers(members) {
+    document.getElementById('groupMembersList').innerHTML = '';
+    members.slice(0, MAX_GROUP_MEMBERS).forEach(member => addMemberRow(member));
+    updateAddMemberButton();
+}
+
+function setupGroupMembers() {
+    document.getElementById('addMemberBtn').addEventListener('click', () => {
+        addMemberRow({}, { focus: true });
+        updateContent();
+    });
+    updateAddMemberButton();
+}
+
+// ===== Validation and export =====
+
+function getMissingFields() {
+    return REQUIRED_FIELDS.filter(([id]) => {
+        // The Lab Report template prints "LAB REPORT" when no type is given.
+        if (id === 'coverType' && currentTemplateId === 'lab') return false;
+        return !getValue(id);
+    });
+}
+
+// Highlight missing fields and take the user to the first one.
+function validateForExport() {
+    document.querySelectorAll('.field-error').forEach(el => el.classList.remove('field-error'));
+    const missing = getMissingFields();
+    if (missing.length === 0) return true;
+
+    missing.forEach(([id]) => document.getElementById(id).classList.add('field-error'));
+    showNotification(`Please fill in: ${missing.map(([, label]) => label).join(', ')}`, 'error', 5000);
+    switchTab('edit');
+    const first = document.getElementById(missing[0][0]);
+    first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    first.focus({ preventScroll: true });
+    return false;
+}
+
+function getFileBaseName() {
+    const name = getValue('coverpagename') || getValue('studentName') || 'CoverPage';
+    return name.replace(/\s+/g, '_').replace(/[\\/:*?"<>|]+/g, '') || 'CoverPage';
+}
+
+function triggerDownload(blob, fileName) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function withBusyButton(button, label, task) {
+    const original = button.innerHTML;
+    button.disabled = true;
+    button.textContent = label;
+    try {
+        return await task();
+    } finally {
+        button.disabled = false;
+        button.innerHTML = original;
+    }
+}
+
+async function downloadPdf() {
+    if (!validateForExport()) return;
+    // Save student data first, so it is kept even if PDF generation fails
     saveStudentData();
+    updateContent();
 
     const element = document.getElementById('content');
-    let coverPageName;
-    if (document.getElementById('coverpagename').value !== "") {
-        coverPageName = document.getElementById('coverpagename').value;
-    } else {
-        coverPageName = document.getElementById('studentName').value;
-    }
-    var sanitizedFileName = coverPageName.replace(/\s+/g, '_');
-    if (!element) {
-        console.error("Content element not found");
-        alert("Error: Content element not found");
+    if (typeof jspdf === 'undefined' || typeof html2canvas === 'undefined') {
+        showNotification('The PDF library did not load. Check your internet connection.', 'error');
         return;
     }
-    if (typeof jspdf === 'undefined') {
-        console.error("jsPDF library not loaded");
-        alert("Error: PDF library not loaded");
-        return;
-    }
-    try {
-        const doc = new jspdf.jsPDF({
-            unit: 'mm',
-            format: 'a4',
-            orientation: 'portrait',
-            compress: true,
-            precision: 16
-        });
-        const scale = 6;
-        const width = doc.internal.pageSize.getWidth();
-        const height = doc.internal.pageSize.getHeight();
-        html2canvas(element, {
-            scale: scale,
-            logging: false,
-            useCORS: true,
-            letterRendering: true,
-            allowTaint: true,
-            backgroundColor: '#ffffff',
-            imageTimeout: 0,
-            removeContainer: true,
-            width: element.offsetWidth,
-            height: element.offsetHeight,
-            windowWidth: element.offsetWidth,
-            windowHeight: element.offsetHeight
-        }).then(canvas => {
+
+    await withBusyButton(document.getElementById('download'), 'Preparing…', async () => {
+        try {
+            const doc = new jspdf.jsPDF({
+                unit: 'mm',
+                format: 'a4',
+                orientation: 'portrait',
+                compress: true,
+                precision: 16
+            });
+            const width = doc.internal.pageSize.getWidth();
+            const height = doc.internal.pageSize.getHeight();
+            const canvas = await html2canvas(element, {
+                scale: 6,
+                logging: false,
+                useCORS: true,
+                letterRendering: true,
+                allowTaint: true,
+                backgroundColor: '#ffffff',
+                imageTimeout: 0,
+                removeContainer: true,
+                width: element.offsetWidth,
+                height: element.offsetHeight,
+                windowWidth: element.offsetWidth,
+                windowHeight: element.offsetHeight
+            });
             const imgData = canvas.toDataURL('image/jpeg', 0.95);
             // Add image with exact dimensions to prevent border artifacts
             doc.addImage(imgData, 'JPEG', 0, 0, width, height, undefined, 'SLOW');
-            doc.save(`${sanitizedFileName}.pdf`);
-        }).catch(err => {
-            console.error("Error in html2canvas:", err);
-            alert("Error creating PDF. Please check console for details.");
-        });
-    } catch (err) {
-        console.error("Error creating PDF:", err);
-        alert("Error creating PDF. Please check console for details.");
-    }
-});
+            doc.save(`${getFileBaseName()}.pdf`);
+        } catch (error) {
+            console.error('Error creating PDF:', error);
+            showNotification('Could not create the PDF. Please try again.', 'error');
+        }
+    });
+}
+
+async function downloadDocx() {
+    if (!validateForExport()) return;
+    saveStudentData();
+
+    await withBusyButton(document.getElementById('downloadDocx'), 'Preparing…', async () => {
+        try {
+            const blob = await CoverDocx.generateBlob(getCoverData(), currentTemplateId);
+            triggerDownload(blob, `${getFileBaseName()}.docx`);
+            showNotification('Word file downloaded. You can edit it in Word or Google Docs.');
+        } catch (error) {
+            console.error('Error creating DOCX:', error);
+            showNotification(error.message || 'Could not create the Word file. Please try again.', 'error');
+        }
+    });
+}
+
+// Browser printing gives sharp vector text, and "Save as PDF" in the print dialog.
+function printCover() {
+    if (!validateForExport()) return;
+    saveStudentData();
+    updateContent();
+
+    // The browser suggests the page title as the PDF file name.
+    const originalTitle = document.title;
+    document.title = getFileBaseName();
+    window.addEventListener('afterprint', () => { document.title = originalTitle; }, { once: true });
+    window.print();
+}
+
+// ===== Demo placeholders =====
 
 document.querySelectorAll('.demo-input').forEach(input => {
     input.addEventListener('focus', function () {
@@ -725,118 +990,84 @@ document.querySelectorAll('.demo-input').forEach(input => {
     });
 });
 
-function generateShareableLink() {
-    const inputs = document.querySelectorAll('.input-section input, .input-section select');
+// ===== Form data: share links, QR codes and saved cover pages =====
+
+function collectFormData() {
     const data = {};
-    inputs.forEach(input => {
-        data[input.id] = input.value;
+    FORM_FIELDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) data[id] = el.value;
+    });
+    const members = getGroupMembers();
+    if (members.length) data.groupMembers = members;
+    data.template = currentTemplateId;
+    data.accent = currentAccent;
+    return data;
+}
+
+// Fill the form from saved or shared data. Values are set directly, without
+// firing the autofill listeners, so a custom title or designation in the data
+// is not replaced by the catalogue's version.
+function applyFormData(data) {
+    if (!data || typeof data !== 'object') return;
+
+    FORM_FIELDS.forEach(id => {
+        if (id === 'logoSelect' || data[id] === undefined || data[id] === null) return;
+        const el = document.getElementById(id);
+        if (el) el.value = String(data[id]);
     });
 
+    // Older links stored the logo in a `logoSelection` array as well.
+    const logo = data.logoSelect || (Array.isArray(data.logoSelection) ? data.logoSelection[0] : '');
     const logoSelect = document.getElementById('logoSelect');
-    data.logoSelection = Array.from(logoSelect.selectedOptions).map(option => option.value);
+    if (logo && Array.from(logoSelect.options).some(option => option.value === logo)) {
+        logoSelect.value = logo;
+    }
 
+    const members = Array.isArray(data.groupMembers) ? data.groupMembers : [];
+    setGroupMembers(members.map(m => ({ id: String(m?.id ?? ''), name: String(m?.name ?? '') })));
+
+    if (data.template) currentTemplateId = CoverTemplates.get(String(data.template)).id;
+    if (data.accent) currentAccent = CoverTemplates.normalizeHex(String(data.accent));
+    if (data.experimentNo || data.performanceDate) {
+        document.getElementById('labDetails').open = true;
+    }
+
+    document.querySelectorAll('.field-error').forEach(el => el.classList.remove('field-error'));
+    filterDataListsByDepartment(getValue('department') || null);
+    syncTemplatePicker();
+    updateContent();
+}
+
+function parseSharedData(raw) {
+    try {
+        return JSON.parse(raw);
+    } catch {
+        // Some older links were encoded twice.
+        return JSON.parse(decodeURIComponent(raw));
+    }
+}
+
+function generateShareableLink() {
+    const data = collectFormData();
+    data.logoSelection = [data.logoSelect]; // read by older versions of the site
     const encodedData = encodeURIComponent(JSON.stringify(data));
     return `${window.location.origin}${window.location.pathname}?data=${encodedData}`;
 }
 
-
-function shareLink() {
-    const shareableLink = generateShareableLink();
-
-    if (navigator.share) {
-        navigator.share({
-            title: 'Cover Page Generator Data',
-            text: 'Check out my cover page data!',
-            url: shareableLink,
-        })
-            .then(() => console.log('Successful share'))
-            .catch((error) => console.log('Error sharing', error));
-    } else {
-        prompt('Copy this link to share:', shareableLink);
-    }
-}
-
-
+// Returns true when the page was opened from a share link.
 function loadSharedData() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const sharedData = urlParams.get('data');
-
-    if (sharedData) {
-        try {
-            const data = JSON.parse(decodeURIComponent(sharedData));
-            Object.keys(data).forEach(key => {
-                const element = document.getElementById(key);
-                if (element) {
-                    if (key === 'logoSelect') {
-                        const logoSelect = document.getElementById('logoSelect');
-                        data.logoSelection.forEach(logo => {
-                            const option = logoSelect.querySelector(`option[value="${logo}"]`);
-                            if (option) {
-                                option.selected = true;
-                            }
-                        });
-                        logoSelect.dispatchEvent(new Event('change'));
-                    } else {
-                        element.value = data[key];
-                        element.dispatchEvent(new Event('input'));
-                    }
-                }
-            });
-        } catch (error) {
-            console.error('Error loading shared data:', error);
-        }
+    const sharedData = new URLSearchParams(window.location.search).get('data');
+    if (!sharedData) return false;
+    try {
+        applyFormData(parseSharedData(sharedData));
+        return true;
+    } catch (error) {
+        console.error('Error loading shared data:', error);
+        showNotification('This share link is invalid or incomplete.', 'error');
+        return false;
     }
 }
-
-document.getElementById('shareButton').addEventListener('click', async () => await shareLink());
-
-// Function to set the current date as the default submission date
-function setCurrentDate() {
-    const submissionDateInput = document.getElementById('submissionDate');
-
-    // Always set today's date as the default
-    // This will be overridden if there's shared data from a URL
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    const formattedDate = `${year}-${month}-${day}`;
-
-    submissionDateInput.value = formattedDate;
-    submissionDateInput.dispatchEvent(new Event('input'));
-
-    console.log('Set current date:', formattedDate);
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-    // Populate datalists for autocomplete
-    populateDataLists();
-
-    // Setup autofill functionality
-    setupCourseCodeAutofill();
-    setupCourseTitleAutofill();
-    setupTeacherNameAutofill();
-    setupStudentNameAutofill();
-    setupStudentIdAutofill();
-
-    // Setup department-based filtering
-    setupDepartmentFilter();
-
-    // Existing initialization
-    addInputListeners();
-    updateContent();
-
-    // Set current date as default submission date BEFORE loading shared data
-    // This ensures the date is always set by default, but can be overridden by shared URLs
-    setCurrentDate();
-
-    // Load shared data from URL (this can override the default date if present in URL)
-    loadSharedData();
-    handleLogoSelection();
-
-    // Load saved student data from localStorage
-    loadStudentData();
-});
 
 async function shortenUrl(longUrl) {
     try {
@@ -850,54 +1081,41 @@ async function shortenUrl(longUrl) {
 }
 
 async function shareLink() {
-    const shareableLink = generateShareableLink();
-    const shortLink = await shortenUrl(shareableLink);
-
-    const modal = document.getElementById('shareModal');
-    const span = document.getElementsByClassName("close")[0];
-
-    modal.style.display = "block";
-
-    span.onclick = function () {
-        modal.style.display = "none";
-    }
-
-    window.onclick = function (event) {
-        if (event.target == modal) {
-            modal.style.display = "none";
-        }
-    }
+    const shortLink = await shortenUrl(generateShareableLink());
+    document.getElementById('shareModal').style.display = 'block';
 
     document.getElementById('copyLink').onclick = function () {
         navigator.clipboard.writeText(shortLink).then(() => {
             showNotification('Short link copied to clipboard!');
         });
-    }
+    };
 
     document.getElementById('shareMail').onclick = function () {
-        const subject = encodeURIComponent("Cover Page Generator Data");
+        const subject = encodeURIComponent('Cover Page Generator Data');
         const body = encodeURIComponent(`Check out my cover page data through the following link: ${shortLink}`);
         window.location.href = `mailto:?subject=${subject}&body=${body}`;
-    }
+    };
 
     document.getElementById('shareMailNubtk').onclick = function () {
-        const recipient = "haquenubtk@gmail.com";
-        const subject = encodeURIComponent("Cover Page Generator Data");
+        const recipient = 'haquenubtk@gmail.com';
+        const subject = encodeURIComponent('Cover Page Generator Data');
         const body = encodeURIComponent(`Check out my cover page data through the following link: ${shortLink}`);
         window.location.href = `mailto:${recipient}?subject=${subject}&body=${body}`;
-    }
+    };
 }
 
-function showNotification(message) {
+function showNotification(message, type = 'success', duration = 3000) {
     const notification = document.getElementById('notification');
     notification.textContent = message;
+    notification.classList.remove('error', 'info');
+    if (type !== 'success') notification.classList.add(type);
     notification.classList.add('show');
 
-    setTimeout(() => {
+    clearTimeout(showNotification.timer);
+    showNotification.timer = setTimeout(() => {
         notification.classList.remove('show');
-    }, 3000);
+    }, duration);
 }
-
 
 function displayReadmeContent() {
     fetch('README.md')
@@ -908,25 +1126,8 @@ function displayReadmeContent() {
             return response.text();
         })
         .then(data => {
-            const htmlContent = marked.parse(data);
-
-            var modal = document.getElementById('readmeModal');
-            var readmeContent = document.getElementById('readmeContent');
-            var span = document.getElementsByClassName("close")[0];
-
-            readmeContent.innerHTML = htmlContent;
-            modal.style.display = "block";
-
-            span.onclick = function () {
-                modal.style.display = "none";
-            }
-
-
-            window.onclick = function (event) {
-                if (event.target == modal) {
-                    modal.style.display = "none";
-                }
-            }
+            document.getElementById('readmeContent').innerHTML = marked.parse(data);
+            document.getElementById('readmeModal').style.display = 'block';
         })
         .catch(error => {
             console.error('Error:', error);
@@ -934,291 +1135,86 @@ function displayReadmeContent() {
         });
 }
 
+// ===== Modals =====
 
-document.addEventListener('DOMContentLoaded', function () {
-    var userGuideButton = document.getElementById('userGuideButton');
-    if (userGuideButton) {
-        userGuideButton.addEventListener('click', displayReadmeContent);
+function closeModal(modal) {
+    if (modal.id === 'qrScannerModal') {
+        closeScanner();
+        return;
     }
+    modal.style.display = 'none';
+}
 
-
-    var closeButton = document.querySelector('#readmeModal .close');
-    if (closeButton) {
-        closeButton.addEventListener('click', function () {
-            document.getElementById('readmeModal').style.display = "none";
+function setupModals() {
+    document.querySelectorAll('.modal').forEach(modal => {
+        const closeButton = modal.querySelector(':scope > .modal-content > .close');
+        if (closeButton) closeButton.addEventListener('click', () => closeModal(modal));
+    });
+    // Click on the dimmed backdrop, or press Escape, to close
+    window.addEventListener('click', event => {
+        if (event.target.classList && event.target.classList.contains('modal')) closeModal(event.target);
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        document.querySelectorAll('.modal').forEach(modal => {
+            if (modal.style.display === 'block') closeModal(modal);
         });
-    }
-});
+    });
+}
 
-document.addEventListener('DOMContentLoaded', () => {
+// ===== Logo =====
+
+function saveLogoSelection() {
     const logoSelect = document.getElementById('logoSelect');
-    const logoContainer = document.getElementById('logoContainer');
+    try {
+        localStorage.setItem('nubtk_logo_selection', logoSelect.value);
+    } catch (error) {
+        console.error('Error saving logo selection:', error);
+    }
+}
 
+// Department logos also select their department.
+function handleLogoSelection({ autoSelectDepartment = true } = {}) {
+    const option = getSelectedLogoOptions()[0];
+    if (autoSelectDepartment && option && option.dataset.department) {
+        const departmentSelect = document.getElementById('department');
+        departmentSelect.value = option.dataset.department;
+        departmentSelect.dispatchEvent(new Event('change'));
+    }
+    updateContent();
+}
+
+function setupLogoSelection() {
+    const logoSelect = document.getElementById('logoSelect');
     logoSelect.addEventListener('change', () => {
         handleLogoSelection();
-        // Save logo selection whenever it changes
         saveLogoSelection();
     });
 
-    function handleLogoSelection() {
-        const logoContainer = document.getElementById('logoContainer');
-        logoContainer.innerHTML = '';
-
-        let showHeading = true;
-
-        Array.from(logoSelect.selectedOptions).forEach(option => {
-            const width = option.dataset.width || 250;
-            const height = option.dataset.height || 250;
-            addLogoToContent(option.value, option.text, width, height);
-
-            if (option.value === 'image/Nubtklogo5xx.png' || option.value === 'image/Nubtklogo6xx.png' || option.value === 'image/Nubtklogo7xx.png' || option.value === 'image/Nubtklogo8xx.png') {
-                showHeading = false;
-            }
-
-            // Auto-select department if logo has a data-department attribute
-            if (option.dataset.department) {
-                const departmentSelect = document.getElementById('department');
-                departmentSelect.value = option.dataset.department;
-                departmentSelect.dispatchEvent(new Event('change'));
-                console.log('Auto-selected department:', option.dataset.department);
-            }
-        });
-
-        const heading = document.querySelector('#content h1');
-        if (heading) {
-            heading.style.display = showHeading ? 'block' : 'none';
-        }
-    }
-
-    function addLogoToContent(src, alt, width, height) {
-        const logo = document.createElement('div');
-        logo.className = 'logo';
-        logo.style.width = `${width}px`;
-        logo.style.height = `${height}px`;
-        logo.innerHTML = `<img src="${src}" alt="${alt}">`;
-        logoContainer.appendChild(logo);
-    }
-
-    // Load the saved logo selection from localStorage, or use default
-    const savedLogo = localStorage.getItem('nubtk_logo_selection');
-    if (savedLogo) {
-        const logoSelect = document.getElementById('logoSelect');
-        if (logoSelect) {
+    try {
+        const savedLogo = localStorage.getItem('nubtk_logo_selection');
+        if (savedLogo && Array.from(logoSelect.options).some(option => option.value === savedLogo)) {
             logoSelect.value = savedLogo;
-            // Trigger handleLogoSelection to display the saved logo
             handleLogoSelection();
         }
-    } else {
-        // Default to first logo if no saved selection
-        addLogoToContent('image/Nubtklogo1xx.png', 'NUBTK Logo: 1');
-    }
-
-    addInputListeners();
-    updateContent();
-    loadSharedData();
-});
-
-
-document.addEventListener('DOMContentLoaded', () => {
-    const generateQRCodeBtn = document.getElementById('generateQRCode');
-    const qrCodeModal = document.getElementById('qrCodeModal');
-    const closeQRCodeModal = qrCodeModal.querySelector('.close');
-    const downloadQRCodeBtn = document.getElementById('downloadQRCode');
-
-    generateQRCodeBtn.addEventListener('click', generateAndShowQRCode);
-    closeQRCodeModal.addEventListener('click', () => qrCodeModal.style.display = 'none');
-    downloadQRCodeBtn.addEventListener('click', downloadQRCode);
-
-    window.addEventListener('click', (event) => {
-        if (event.target === qrCodeModal) {
-            qrCodeModal.style.display = 'none';
-        }
-    });
-});
-
-async function generateAndShowQRCode() {
-    const coversite = "https://qknot.github.io/NUBTK-Cover-Page-Generator/?data=%7B%22logoSelect%22%3A%22image%2FNubtklogo1xx.png%22%2C%22coverpagename%22%3A%22%22%2C%22department%22%3A%22%22%2C%22courseTitle%22%3A%22%22%2C%22courseCode%22%3A%22%22%2C%22coverType%22%3A%22%22%2C%22titleName%22%3A%22%22%2C%22teacherName%22%3A%22%22%2C%22teacherDesignation%22%3A%22%22%2C%22teacherDepartment%22%3A%22%22%2C%22studentName%22%3A%22%22%2C%22studentId%22%3A%22%22%2C%22section%22%3A%22%22%2C%22submissionDate%22%3A%222025-11-21%22%2C%22logoSelection%22%3A%5B%22image%2FNubtklogo1xx.png%22%5D%7D";
-    const shareableLink = generateShareableLink();
-    let shortLink;
-    if (coversite !== shareableLink) {
-        shortLink = await shortenUrl(shareableLink);
-    } else {
-        shortLink = "https://qknot.github.io/NUBTK-Cover-Page-Generator/";
-    }
-    const qr = qrcode(0, 'M');
-    qr.addData(shortLink);
-    qr.make();
-
-    const qrCodeElement = document.getElementById('qrcode');
-    qrCodeElement.innerHTML = qr.createImgTag(5);
-
-    document.getElementById('qrCodeModal').style.display = 'block';
-}
-
-function downloadQRCode() {
-    const qrCodeImg = document.querySelector('#qrcode img');
-    const link = document.createElement('a');
-    link.download = 'qrcode.png';
-    link.href = qrCodeImg.src;
-    link.click();
-}
-
-
-document.addEventListener('DOMContentLoaded', () => {
-    const scanQRCodeBtn = document.getElementById('scanQRCode');
-    const qrScannerModal = document.getElementById('qrScannerModal');
-    const closeBtn = qrScannerModal.querySelector('.close');
-    const cancelBtn = document.getElementById('cancelScan');
-
-    scanQRCodeBtn.addEventListener('click', startQRScanner);
-    closeBtn.onclick = closeScanner;
-    cancelBtn.onclick = closeScanner;
-
-    window.onclick = (event) => {
-        if (event.target === qrScannerModal) {
-            closeScanner();
-        }
-    };
-});
-
-const html5QrCode = new Html5Qrcode("reader");
-
-function startQRScanner() {
-    const qrScannerModal = document.getElementById('qrScannerModal');
-    qrScannerModal.style.display = 'block';
-
-    html5QrCode.start(
-        { facingMode: "environment" },
-        {
-            fps: 10,
-            qrbox: { width: 250, height: 250 }
-        },
-        onScanSuccess,
-        onScanFailure
-    ).catch((err) => {
-        console.error(`Unable to start scanning: ${err}`);
-        showNotification('Unable to start the QR scanner. Please check your camera permissions.');
-    });
-}
-
-function closeScanner() {
-    const qrScannerModal = document.getElementById('qrScannerModal');
-    qrScannerModal.style.display = 'none';
-    html5QrCode.stop().catch(err => console.error(err));
-}
-
-async function onScanSuccess(decodedText, decodedResult) {
-    closeScanner();
-
-    try {
-        const response = await fetch(decodedText, { method: 'HEAD', redirect: 'follow' });
-        const fullUrl = response.url;
-
-        const urlParams = new URLSearchParams(new URL(fullUrl).search);
-        const encodedData = urlParams.get('data');
-
-        if (encodedData) {
-            const data = JSON.parse(decodeURIComponent(encodedData));
-            populateFormFields(data);
-            showNotification('Form fields have been populated from the QR code.');
-        } else {
-            throw new Error('No data found in the URL');
-        }
     } catch (error) {
-        console.error('Error parsing QR code data:', error);
-        showNotification('Error parsing QR code data. Please try again.');
+        console.error('Error loading logo selection:', error);
     }
 }
 
-function onScanFailure(error) {
-
-    console.warn(`QR code scanning failed: ${error}`);
-}
-
-function populateFormFields(data) {
-    Object.keys(data).forEach(key => {
-        const element = document.getElementById(key);
-        if (element) {
-            if (key === 'logoSelect') {
-                const logoSelect = document.getElementById('logoSelect');
-                data.logoSelection.forEach(logo => {
-                    const option = logoSelect.querySelector(`option[value="${logo}"]`);
-                    if (option) {
-                        option.selected = true;
-                    }
-                });
-                logoSelect.dispatchEvent(new Event('change'));
-            } else {
-                element.value = data[key];
-                element.dispatchEvent(new Event('input'));
-            }
-        }
-    });
-
-
-    updateContent();
-    handleLogoSelection();
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-    const editTab = document.getElementById('editTab');
-    const previewTab = document.getElementById('previewTab');
-    const inputSection = document.getElementById('inputSection');
-    const outputSection = document.getElementById('outputSection');
-
-    function switchTab(tab) {
-        if (tab === 'edit') {
-            editTab.classList.add('active');
-            previewTab.classList.remove('active');
-            inputSection.classList.remove('hidden');
-            outputSection.classList.add('hidden');
-        } else {
-            previewTab.classList.add('active');
-            editTab.classList.remove('active');
-            outputSection.classList.remove('hidden');
-            inputSection.classList.add('hidden');
-            // Update content when switching to preview to ensure latest data
-            updateContent();
-        }
-    }
-
-    editTab.addEventListener('click', () => switchTab('edit'));
-    previewTab.addEventListener('click', () => switchTab('preview'));
-
-    // Show preview by default on page load
-    switchTab('preview');
-});
-
-// Logo Preview Modal functionality
-document.addEventListener('DOMContentLoaded', () => {
+function setupLogoPreview() {
     const previewLogoBtn = document.getElementById('previewLogoBtn');
     const logoPreviewModal = document.getElementById('logoPreviewModal');
     const previewLogoImage = document.getElementById('previewLogoImage');
     const logoSelect = document.getElementById('logoSelect');
-    const closeBtn = logoPreviewModal.querySelector('.close');
 
-    // Open modal when preview button is clicked
     previewLogoBtn.addEventListener('click', (e) => {
         e.preventDefault();
-        const selectedLogo = logoSelect.value;
-
-        if (selectedLogo) {
-            previewLogoImage.src = selectedLogo;
+        if (logoSelect.value) {
+            previewLogoImage.src = logoSelect.value;
             logoPreviewModal.style.display = 'block';
         } else {
-            showNotification('Please select a logo first');
-        }
-    });
-
-    // Close modal when X is clicked
-    closeBtn.addEventListener('click', () => {
-        logoPreviewModal.style.display = 'none';
-    });
-
-    // Close modal when clicking outside
-    window.addEventListener('click', (event) => {
-        if (event.target === logoPreviewModal) {
-            logoPreviewModal.style.display = 'none';
+            showNotification('Please select a logo first', 'info');
         }
     });
 
@@ -1228,27 +1224,100 @@ document.addEventListener('DOMContentLoaded', () => {
             previewLogoImage.src = logoSelect.value;
         }
     });
-});
+}
 
+// ===== QR codes =====
+
+async function generateAndShowQRCode() {
+    const shortLink = await shortenUrl(generateShareableLink());
+    const qr = qrcode(0, 'M');
+    qr.addData(shortLink);
+    qr.make();
+
+    document.getElementById('qrcode').innerHTML = qr.createImgTag(5);
+    document.getElementById('qrCodeModal').style.display = 'block';
+}
+
+function downloadQRCode() {
+    const qrCodeImg = document.querySelector('#qrcode img');
+    if (!qrCodeImg) return;
+    const link = document.createElement('a');
+    link.download = 'qrcode.png';
+    link.href = qrCodeImg.src;
+    link.click();
+}
+
+// Created on first use, so a failed scanner library load does not break the page.
+let html5QrCode = null;
+
+function startQRScanner() {
+    if (typeof Html5Qrcode === 'undefined') {
+        showNotification('The QR scanner did not load. Check your internet connection.', 'error');
+        return;
+    }
+    html5QrCode = html5QrCode || new Html5Qrcode('reader');
+    document.getElementById('qrScannerModal').style.display = 'block';
+
+    html5QrCode.start(
+        { facingMode: 'environment' },
+        {
+            fps: 10,
+            qrbox: { width: 250, height: 250 }
+        },
+        onScanSuccess,
+        onScanFailure
+    ).catch((err) => {
+        console.error(`Unable to start scanning: ${err}`);
+        showNotification('Unable to start the QR scanner. Please check your camera permissions.', 'error');
+    });
+}
+
+function closeScanner() {
+    document.getElementById('qrScannerModal').style.display = 'none';
+    if (html5QrCode && html5QrCode.isScanning) {
+        html5QrCode.stop().catch(err => console.error(err));
+    }
+}
+
+async function onScanSuccess(decodedText) {
+    closeScanner();
+
+    try {
+        // Follow the short link to the full URL that carries the data
+        const response = await fetch(decodedText, { method: 'HEAD', redirect: 'follow' });
+        const encodedData = new URL(response.url).searchParams.get('data');
+        if (!encodedData) throw new Error('No data found in the URL');
+
+        applyFormData(parseSharedData(encodedData));
+        showNotification('Form fields have been populated from the QR code.');
+    } catch (error) {
+        console.error('Error parsing QR code data:', error);
+        showNotification('Error parsing QR code data. Please try again.', 'error');
+    }
+}
+
+function onScanFailure(error) {
+    console.warn(`QR code scanning failed: ${error}`);
+}
+
+// ===== Edit / Preview tabs =====
+
+function switchTab(tab) {
+    const editing = tab === 'edit';
+    document.getElementById('editTab').classList.toggle('active', editing);
+    document.getElementById('previewTab').classList.toggle('active', !editing);
+    document.getElementById('inputSection').classList.toggle('hidden', !editing);
+    document.getElementById('outputSection').classList.toggle('hidden', editing);
+    if (!editing) {
+        // Re-render once visible, so the overflow check can measure the page
+        updateContent();
+        revealActiveTemplate();
+    }
+}
 
 // ===== Saved Cover Page Instances =====
 
 const SAVED_INSTANCES_KEY = 'nubtk_saved_instances';
-
-function collectFormData() {
-    const data = {};
-    const fields = [
-        'logoSelect', 'coverpagename', 'department',
-        'courseTitle', 'courseCode', 'coverType', 'titleName',
-        'teacherName', 'teacherDesignation', 'teacherDepartment',
-        'studentId', 'studentName', 'section', 'submissionDate'
-    ];
-    fields.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) data[id] = el.value;
-    });
-    return data;
-}
 
 function getInstanceDisplayName(data) {
     const parts = [];
@@ -1275,63 +1344,33 @@ function saveSavedInstances(instances) {
 function saveInstance() {
     const data = collectFormData();
     const instances = getSavedInstances();
-    const instance = {
+    instances.unshift({
         id: Date.now().toString(),
         name: getInstanceDisplayName(data),
         savedAt: new Date().toISOString(),
         data: data
-    };
-    instances.unshift(instance);
-    saveSavedInstances(instances);
+    });
+    try {
+        saveSavedInstances(instances);
+    } catch (error) {
+        console.error('Error saving cover page:', error);
+        showNotification('Could not save: browser storage is full or disabled.', 'error');
+        return;
+    }
     renderSavedInstances();
     showNotification('Cover page data saved!');
 }
 
 function loadInstance(id) {
-    const instances = getSavedInstances();
-    const instance = instances.find(inst => inst.id === id);
+    const instance = getSavedInstances().find(inst => inst.id === id);
     if (!instance) return;
-
-    const data = instance.data;
-
-    // Set select fields first (department, teacherDepartment, logoSelect)
-    ['department', 'teacherDepartment', 'logoSelect'].forEach(selectId => {
-        if (data[selectId] !== undefined) {
-            const el = document.getElementById(selectId);
-            if (el) {
-                el.value = data[selectId];
-                el.dispatchEvent(new Event('change'));
-            }
-        }
-    });
-
-    // Set input fields
-    const inputFields = [
-        'coverpagename', 'courseTitle', 'courseCode', 'coverType', 'titleName',
-        'teacherName', 'teacherDesignation',
-        'studentId', 'studentName', 'section', 'submissionDate'
-    ];
-    inputFields.forEach(fieldId => {
-        if (data[fieldId] !== undefined) {
-            const el = document.getElementById(fieldId);
-            if (el) {
-                el.value = data[fieldId];
-                el.dispatchEvent(new Event('input'));
-            }
-        }
-    });
-
-    // Update preview and logo
-    updateContent();
-    handleLogoSelection();
+    applyFormData(instance.data);
     showNotification(`Loaded: ${instance.name}`);
 }
 
 function deleteInstance(id) {
     if (!confirm('Delete this saved cover page?')) return;
-    let instances = getSavedInstances();
-    instances = instances.filter(inst => inst.id !== id);
-    saveSavedInstances(instances);
+    saveSavedInstances(getSavedInstances().filter(inst => inst.id !== id));
     renderSavedInstances();
     showNotification('Saved cover page deleted.');
 }
@@ -1351,32 +1390,121 @@ function renderSavedInstances() {
         return;
     }
 
+    const esc = CoverTemplates.escapeHtml;
     instances.forEach(inst => {
         const card = document.createElement('div');
         card.className = 'instance-card';
         card.title = `Click to load: ${inst.name}`;
 
-        const savedDate = new Date(inst.savedAt);
-        const dateStr = savedDate.toLocaleDateString('en-GB', {
+        const dateStr = new Date(inst.savedAt).toLocaleDateString('en-GB', {
             day: '2-digit', month: 'short', year: 'numeric'
         });
 
         card.innerHTML = `
-            <button class="instance-card-delete" title="Delete" onclick="event.stopPropagation(); deleteInstance('${inst.id}');">&times;</button>
-            <div class="instance-card-name">${inst.name}</div>
-            <div class="instance-card-date"><i class="fas fa-clock" style="margin-right:4px;font-size:10px;"></i>${dateStr}</div>
+            <button class="instance-card-delete" title="Delete">&times;</button>
+            <div class="instance-card-name">${esc(inst.name)}</div>
+            <div class="instance-card-date"><i class="fas fa-clock" style="margin-right:4px;font-size:10px;"></i>${esc(dateStr)}</div>
         `;
-
+        card.querySelector('.instance-card-delete').addEventListener('click', event => {
+            event.stopPropagation();
+            deleteInstance(inst.id);
+        });
         card.addEventListener('click', () => loadInstance(inst.id));
         container.appendChild(card);
     });
 }
 
-// Wire up save button and render on page load
-document.addEventListener('DOMContentLoaded', () => {
-    const saveBtn = document.getElementById('saveInstanceBtn');
-    if (saveBtn) {
-        saveBtn.addEventListener('click', saveInstance);
+// ===== Visitor counter =====
+
+// Web app URL of the Google Apps Script in analytics/visitor-stats.gs.
+// Leave empty to hide the counter. Setup steps: analytics/README.md
+const VISITOR_STATS_URL = '';
+const VISITOR_STATS_REFRESH_MS = 60 * 1000;
+
+async function updateVisitorStats() {
+    const badge = document.getElementById('visitorStats');
+    try {
+        const response = await fetch(VISITOR_STATS_URL);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const stats = await response.json();
+        if (stats.error || !Number.isFinite(stats.totalVisitors)) throw new Error('No stats');
+
+        const online = Number(stats.activeNow) || 0;
+        badge.innerHTML = '';
+        const dot = document.createElement('span');
+        dot.className = 'visitor-stats-dot';
+        badge.append(dot, `${online.toLocaleString()} online now · ${stats.totalVisitors.toLocaleString()} visitors`);
+        badge.classList.remove('hidden');
+    } catch (error) {
+        // Keep the footer clean: hide the badge rather than show an error or a 0.
+        console.warn('Visitor stats unavailable:', error);
+        badge.classList.add('hidden');
     }
+}
+
+function setupVisitorStats() {
+    if (!VISITOR_STATS_URL) return;
+    updateVisitorStats();
+    setInterval(() => {
+        if (!document.hidden) updateVisitorStats();
+    }, VISITOR_STATS_REFRESH_MS);
+}
+
+// ===== Start-up =====
+
+// Function to set the current date as the default submission date
+function setCurrentDate() {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    document.getElementById('submissionDate').value = `${year}-${month}-${day}`;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Autocomplete lists and autofill
+    populateDataLists();
+    setupCourseCodeAutofill();
+    setupCourseTitleAutofill();
+    setupTeacherNameAutofill();
+    setupStudentNameAutofill();
+    setupStudentIdAutofill();
+    setupDepartmentFilter();
+
+    setupTemplatePicker();
+    setupGroupMembers();
+    addInputListeners();
+    setupModals();
+
+    // Today's date is the default; a share link can override it below
+    setCurrentDate();
+    setupLogoSelection();
+
+    // A share link fills the whole form; otherwise restore the saved student details
+    if (!loadSharedData()) {
+        loadStudentData();
+    }
+    updateContent();
+
+    // Buttons
+    document.getElementById('download').addEventListener('click', downloadPdf);
+    document.getElementById('downloadDocx').addEventListener('click', downloadDocx);
+    document.getElementById('printCover').addEventListener('click', printCover);
+    document.getElementById('shareButton').addEventListener('click', shareLink);
+    document.getElementById('generateQRCode').addEventListener('click', generateAndShowQRCode);
+    document.getElementById('downloadQRCode').addEventListener('click', downloadQRCode);
+    document.getElementById('scanQRCode').addEventListener('click', startQRScanner);
+    document.getElementById('cancelScan').addEventListener('click', closeScanner);
+    document.getElementById('saveInstanceBtn').addEventListener('click', saveInstance);
+    const userGuideButton = document.getElementById('userGuideButton');
+    if (userGuideButton) userGuideButton.addEventListener('click', displayReadmeContent);
+    setupLogoPreview();
     renderSavedInstances();
+
+    // Tabs: show the preview by default
+    document.getElementById('editTab').addEventListener('click', () => switchTab('edit'));
+    document.getElementById('previewTab').addEventListener('click', () => switchTab('preview'));
+    switchTab('preview');
+
+    setupVisitorStats();
 });
